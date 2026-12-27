@@ -51,7 +51,7 @@ export function Decision({ model }: { model: Model }) {
         })}
       </div>
       <AnimatePresence>{call && (
-        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.5 }} className="mt-4 grid gap-4 lg:grid-cols-[1fr_1.15fr]">
+        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.5 }} className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1.15fr]">
           <Endings model={model} call={call} /><TheBet model={model} />
         </motion.div>)}</AnimatePresence>
       <div className="mt-4 panel p-6 md:p-9">
@@ -88,7 +88,7 @@ function Endings({ model, call }: { model: Model; call: Call }) {
         <button onClick={roll} className="flex h-10 shrink-0 items-center gap-2 rounded-lg border border-line-strong px-3.5 text-sm font-semibold transition-colors hover:bg-white/8"><RotateCcw className="size-4" />Again</button></div>
       <div className="mt-5 grid grid-cols-10 gap-1.5" onPointerLeave={() => setHot(null)}>{Array.from({ length: 100 }, (_, i) => { const r = seen[i]; return (
         <span key={i} onPointerEnter={() => setHot(i)} className={cn("aspect-square rounded-[5px] transition-colors duration-200", !r && "bg-white/5", r?.hamiltonAhead && "bg-ham", r && !r.hamiltonAhead && "bg-ver", hot === i && r && "ring-2 ring-ink")} />); })}</div>
-      <div className="mt-4 flex justify-between gap-3 text-[14px] whitespace-nowrap sm:text-[15px]"><span className="flex items-center gap-2"><span className="size-3 rounded-[3px] bg-ham" /><b>{won}</b> Hamilton ahead</span><span className="flex items-center gap-2"><span className="size-3 rounded-[3px] bg-ver" /><b>{seen.length - won}</b> Verstappen ahead</span></div>
+      <div className="mt-4 flex flex-wrap justify-between gap-x-4 gap-y-1 text-[14px] whitespace-nowrap sm:text-[15px]"><span className="flex items-center gap-2"><span className="size-3 rounded-[3px] bg-ham" /><b>{won}</b> Hamilton ahead</span><span className="flex items-center gap-2"><span className="size-3 rounded-[3px] bg-ver" /><b>{seen.length - won}</b> Verstappen ahead</span></div>
       <p className="mt-3 min-h-[2.6em] text-[13.5px] leading-snug text-dim">{h ? `Safety car stayed ${h.scLaps}${h.scLaps === 6 ? " or more" : ""} ${h.scLaps === 1 ? "lap" : "laps"}, leaving ${h.racingLaps || "no"} ${h.racingLaps === 1 ? "lap" : "laps"} of racing. Verstappen ${h.reply === "pits" ? "stopped" : "stayed out"}. ${h.hamiltonAhead ? "Hamilton" : "Verstappen"} finished ahead.` : "Point at a square to see how that race ended."}</p>
     </figure>
   );

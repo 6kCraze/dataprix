@@ -9,7 +9,7 @@ import * as THREE from "three";
  */
 const CARS = {
   VER: { url: "/models/ver.glb", front: 1.6, rear: -2.05, radius: 0.37, inner: 0.62, paint: false },
-  HAM: { url: "/models/ham.glb", front: 1.54, rear: -2.157, radius: 0.41, inner: 0.6, paint: true },
+HAM: { url: "/models/ham.glb", front: 1.59, rear: -2.05, radius: 0.335, inner: 0.58, paint: true },
 } as const;
 const LENGTH = 5.6;
 
@@ -71,31 +71,51 @@ function polish(m: THREE.MeshStandardMaterial) {
   return c;
 }
 
-const PARTS: Record<string, { color: string; rough: number; metal: number; body?: boolean }> = {
-  material_1: { color: "#101215", rough: 0.92, metal: 0 }, // tyres
-  material_0: { color: "#1b1f25", rough: 0.35, metal: 0.85 }, material_4: { color: "#1b1f25", rough: 0.35, metal: 0.85 }, // rims
-  material_9: { color: "#00a19b", rough: 0.4, metal: 0.3 },
-};
+/** The number 44, projected onto the nose. */
+function numberTexture() {
+  const c = document.createElement("canvas"); c.width = 256; c.height = 160;
+  const g = c.getContext("2d")!; g.fillStyle = "#000"; g.fillRect(0, 0, 256, 160);
+  g.fillStyle = "#fff"; g.font = "italic 900 150px Archivo, Helvetica, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("44", 122, 88);
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t;
+}
 
-/** Black, silver and teal paint for the stand-in car, drawn by position on the body. */
+/**
+ * Hamilton's colours. The body textures hold bare carbon in red and where paint goes in green
+ * (scripts/paint_hamilton.py); the pattern is drawn by position on the car, in metres.
+ */
 function paint(source: THREE.Material) {
-  const part = PARTS[source.name];
-  if (part) return new THREE.MeshStandardMaterial({ color: part.color, roughness: part.rough, metalness: part.metal, side: THREE.DoubleSide });
-  const m = new THREE.MeshPhysicalMaterial({ color: "#0b0d10", roughness: 0.34, metalness: 0.45, clearcoat: 1, clearcoatRoughness: 0.12, side: THREE.DoubleSide, envMapIntensity: 1.3 });
+  const from = source as THREE.MeshStandardMaterial;
+  if (/rim/.test(from.name)) return new THREE.MeshStandardMaterial({ color: "#1a1e24", roughness: 0.32, metalness: 0.9 });
+  if (/tread|tyrewall/.test(from.name)) { const m = from.clone(); m.roughness = 0.88; m.metalness = 0; m.color.setScalar(1.25); return m; }
+  if (!/_h_png|35m_png/.test(from.name)) { const m = from.clone(); m.roughness = 0.5; m.metalness = 0.3; m.envMapIntensity = 1.2; return m; }
+  const m = new THREE.MeshPhysicalMaterial({ map: from.map, roughness: 0.36, metalness: 0.35, clearcoat: 1, clearcoatRoughness: 0.1, envMapIntensity: 1.35, side: THREE.DoubleSide });
+  const digits = numberTexture();
   m.onBeforeCompile = (s) => {
-    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vAt;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvAt = position;");
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vAt;").replace("#include <color_fragment>", `#include <color_fragment>
-      vec3 teal = vec3(0.0, 0.42, 0.37), silver = vec3(0.50, 0.54, 0.58);
-      float e = 0.012, y = vAt.y, z = vAt.z, x = abs(vAt.x);
-      float swoosh = 0.30 + 0.16 * smoothstep(1.6, -2.4, z) ;
-      float band = smoothstep(swoosh - e, swoosh, y) * (1.0 - smoothstep(swoosh + 0.055, swoosh + 0.055 + e, y)) * step(z, 1.5) * step(0.16, x);
-      float thin = smoothstep(swoosh + 0.085 - e, swoosh + 0.085, y) * (1.0 - smoothstep(swoosh + 0.1, swoosh + 0.1 + e, y)) * step(z, 1.5) * step(0.16, x);
-      float nose = smoothstep(1.95, 2.0, z) * step(0.2, y);
-      float fin = smoothstep(0.86, 0.87, y - 0.05 * z) * step(z, -0.2) * step(x, 0.3);
-      float wing = step(z, -2.35) * step(0.62, y) * step(0.40, x);
-      float front = step(2.05, z) * step(0.66, x);
-      diffuseColor.rgb = mix(diffuseColor.rgb, silver, max(nose, thin * 0.9));
-      diffuseColor.rgb = mix(diffuseColor.rgb, teal, clamp(band + fin + wing + front, 0.0, 1.0));`);
+    s.uniforms.digits = { value: digits };
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vAt; varying vec3 vUp;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvAt = position; vUp = normal;");
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vAt; varying vec3 vUp; uniform sampler2D digits;\nfloat between(float a, float b, float v) { float e = max(fwidth(v), 0.0015); return smoothstep(a - e, a + e, v) * (1.0 - smoothstep(b - e, b + e, v)); }")
+      .replace("#include <map_fragment>", `
+      vec4 key = texture2D(map, vMapUv);
+      float x = vAt.x, y = vAt.y, z = vAt.z, ax = abs(x);
+      vec3 teal = vec3(0.0, 0.40, 0.355), silver = vec3(0.46, 0.50, 0.54), black = vec3(0.007, 0.008, 0.010);
+      // one line sweeps up the side from the front suspension to the rear wing, with a thin silver one above it
+      float sweep = 0.34 + 0.20 * smoothstep(0.6, -2.0, z);
+      float side = step(0.1, ax) * between(-2.3, 1.05, z);
+      float line = between(sweep, sweep + 0.05, y) * side, thin = between(sweep + 0.068, sweep + 0.08, y) * side;
+      float wing = max(step(2.12, z), step(z, -2.34) * step(0.5, y));
+      float nose = between(1.86, 1.885, z) + between(1.905, 1.912, z);
+      float spine = between(-0.018, 0.018, x) * step(z, -0.25) * step(0.6, y);
+      vec3 coat = mix(black, silver, clamp(thin + nose, 0.0, 1.0));
+      coat = mix(coat, teal, clamp(line + wing + spine, 0.0, 1.0));
+      // silver flecks thicken towards the back of the engine cover
+      vec2 cell = floor(vec2(z, y + x) * 34.0); float r = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
+      vec2 in_ = fract(vec2(z, y + x) * 34.0) - 0.5; float fleck = step(length(in_), 0.30 * r) * step(1.0 - smoothstep(-0.5, -2.1, z) * 0.55, r) * step(sweep + 0.1, y) * (1.0 - wing);
+      coat = mix(coat, silver, fleck * 0.8 * (1.0 - smoothstep(0.004, 0.012, fwidth(z) + fwidth(y))));
+      float n = 0.0;
+      vec2 top = vec2(-x / 0.24 + 0.5, (z - 1.52) / 0.15 + 0.5);
+      if (vUp.y > 0.5 && z > 1.3 && abs(top.x - 0.5) < 0.5 && abs(top.y - 0.5) < 0.5) n = max(n, texture2D(digits, vec2(1.0 - top.x, 1.0 - top.y)).r);
+      coat = mix(coat, vec3(0.82, 0.86, 0.9), n);
+      diffuseColor.rgb *= mix(vec3(key.r) * 1.1, coat, key.g);`);
   };
   return m;
 }

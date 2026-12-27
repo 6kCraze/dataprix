@@ -60,6 +60,6 @@ Late safety cars are rare, so the ranges are wide. The model leaves out traffic,
 
 ## Credits
 
-Data: [FastF1](https://docs.fastf1.dev/), [OpenF1](https://openf1.org/), [Jolpica](https://github.com/jolpica/jolpica-f1). Car models: "Red Bull Racing" by Jan Esch and "Formula 1 Car" by Steven Samuel (repainted), both [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Interface parts: [Magic UI](https://magicui.design/) (MIT). Idea: [DylanTombs/data-science-projects](https://github.com/DylanTombs/data-science-projects).
+Data: [FastF1](https://docs.fastf1.dev/), [OpenF1](https://openf1.org/), [Jolpica](https://github.com/jolpica/jolpica-f1). Car models: "Red Bull Racing" by Jan Esch and "F1 2021 McLaren MCL35M" by Excalibur (repainted as Hamilton's car, logos removed), both [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Interface parts: [Magic UI](https://magicui.design/) (MIT). Idea: [DylanTombs/data-science-projects](https://github.com/DylanTombs/data-science-projects).
 
 An independent student project. Not affiliated with Formula 1, any team or any driver.

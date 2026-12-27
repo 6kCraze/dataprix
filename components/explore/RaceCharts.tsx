@@ -41,8 +41,8 @@ export function Strategy({ race, picked, toggle }: Props) {
   return (
     <div>
       <div className="mb-4 flex flex-wrap gap-x-5 gap-y-1.5 text-[13px] text-soft">{Object.keys(TYRE).filter((c) => used.includes(c)).map((c) => <span key={c} className="flex items-center gap-2"><span className="size-2.5 rounded-[3px]" style={{ background: TYRE[c] }} />{c.charAt(0) + c.slice(1).toLowerCase()}</span>)}</div>
-      <div className="space-y-[5px]">{race.drivers.map((d) => (
-        <div key={d.driver} className="flex items-center gap-3"><button onClick={() => toggle(d.driver)} aria-pressed={picked.includes(d.driver)} className={cn("w-10 text-left text-[13px] font-medium text-dim hover:text-ink", picked.includes(d.driver) && "font-extrabold text-ink")}>{d.driver}</button>
+      <div className="space-y-px">{race.drivers.map((d) => (
+        <div key={d.driver} className="flex items-center gap-3"><button onClick={() => toggle(d.driver)} aria-pressed={picked.includes(d.driver)} className={cn("h-6 w-10 text-left text-[13px] font-medium text-dim hover:text-ink", picked.includes(d.driver) && "font-extrabold text-ink")}>{d.driver}</button>
           <div className="relative h-[18px] flex-1">
             {race.neutral.filter((p) => p.kind !== "VSC").map((p, i) => <span key={i} className="absolute -inset-y-[3px] bg-sc/10" style={{ left: at(p.start_lap), width: `${((p.end_lap - p.start_lap + 1) / race.total_laps) * 100}%` }} />)}
             {d.stints.map((s, i) => <span key={i} onPointerEnter={() => setHot({ d: d.driver, i })} onPointerLeave={() => setHot(null)} className="absolute inset-y-0 rounded-[3px] transition-opacity" style={{ left: at(s.from), width: `calc(${((s.to - s.from + 1) / race.total_laps) * 100}% - 2px)`, background: s.compound ? TYRE[s.compound] ?? "#5b6b82" : "#5b6b82", opacity: picked.length && !picked.includes(d.driver) ? 0.42 : 0.95 }}>

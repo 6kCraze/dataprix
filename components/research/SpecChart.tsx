@@ -26,7 +26,7 @@ export function SpecChart({ spec, title }: { spec: Spec; title: string }) {
   return (
     <div>
       {legend}
-      <div ref={ref} className="relative" onPointerLeave={() => setHot(null)}>
+      <div ref={ref} className="relative" style={{ minHeight: lie ? spec.x.values.length * (spec.series.length * (spec.series.length > 2 ? 11 : 15) + 34) + 42 : bars ? 300 : 320 }} onPointerLeave={() => setHot(null)}>
         {w > 0 && (lie ? <Lying /> : bars ? <Standing /> : <Plot />)}
       </div>
       {spec.note && <p className="mt-3 text-[13px] leading-relaxed text-dim">{spec.note}</p>}
