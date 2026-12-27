@@ -45,7 +45,7 @@ def test_position_gap_agrees_with_official_gap(lap, label):
     assert abs(miss) < TOLERANCE_M
 
 
-# ---------- the claims in PLAN.md ----------
+# ---------- the claims the site makes about the lap ----------
 
 def test_verstappen_takes_the_lead_around_turn_5(lap):
     s, gap = np.array(lap["traces"]["s"]), np.array(lap["traces"]["gap"])

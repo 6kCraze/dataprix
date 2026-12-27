@@ -44,7 +44,7 @@ uv venv --python 3.12 && uv pip install -r requirements-dev.txt
 .venv/bin/python -m pytest                      # all the tests
 ```
 
-To rebuild everything from the original sources (the first download takes about 40 minutes, because the free services limit requests):
+To rebuild everything from the original sources (the first download takes about half an hour, because the free services limit requests):
 
 ```bash
 .venv/bin/python -m boxbox.fetch jolpica && .venv/bin/python -m boxbox.fetch fastf1 && .venv/bin/python -m boxbox.fetch openf1
