@@ -60,7 +60,7 @@ Positions, gaps, safety cars and tyre choices for all 137 races.
 
 ### Ask the race engineer
 
-Ask in plain English. Your question becomes a database query, the query runs, and you see both the answer and the query.
+Ask in plain English. Your question becomes a database query, the query runs, and you see both the answer and the query. Saved answers work for everyone, and you can add your own key for live ones.
 
 ![A question, its answer and the SQL behind it](docs/engineer.jpg)
 
@@ -116,7 +116,7 @@ Both are scored only on races they had never seen.
 ```bash
 npm install && npm run build && npm start       # the website, at http://localhost:4310
 
-uv venv --python 3.12 && uv pip install -r requirements-dev.txt
+uv venv --python 3.12 && uv pip install -r requirements.txt
 .venv/bin/python -m pytest                      # 228 tests
 ```
 
@@ -133,7 +133,7 @@ The first download takes about half an hour, because the free services limit req
 
 </details>
 
-Live questions need the settings listed in `boxbox/engineer/models.py`. Without them, the site shows saved answers.
+The site shows saved answers to everyone. For live ones, a visitor adds their own AI key (OpenAI, Google Gemini, Anthropic or OpenRouter). The key stays in their browser tab and goes straight to that provider, and the query runs on a copy of the database inside their browser, so there is no server to run or pay for.
 
 To make the short video, with the site running and Chrome and ffmpeg installed: `node scripts/record_video.mjs`.
 
@@ -143,7 +143,6 @@ To make the short video, with the site running and Chrome and ffmpeg installed: 
 |---|---|
 | `boxbox/` | The Python: data, models, research and the race engineer |
 | `app/`, `components/`, `lib/` | The website: Next.js, three.js and hand-drawn SVG charts |
-| `api/` | The endpoint for live questions |
 | `notebooks/` | The research as a notebook |
 | `tests/` | Checks on the data, the models, the SQL guard and the numbers on the site |
 | `data/boxbox.duckdb` | The finished database |

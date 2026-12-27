@@ -271,10 +271,11 @@ def build():
     tables["laps"] = tables["laps"][order].astype({"tyre_age": float, "stint": float})
     tmp = DB.with_suffix(".building")
     tmp.unlink(missing_ok=True)
-    with duckdb.connect(str(tmp)) as con:
+    with duckdb.connect() as con:  # the older file format can also be opened by DuckDB in a web browser
+        con.execute(f"ATTACH '{tmp}' AS out (STORAGE_VERSION 'v1.0.0')")
         for name, df in tables.items():
             con.register("df", df)
-            con.execute(f"CREATE TABLE {name} AS SELECT * FROM df")
+            con.execute(f"CREATE TABLE out.{name} AS SELECT * FROM df")
             con.unregister("df")
     tmp.replace(DB)  # readers never see a half-built file
     return {k: len(v) for k, v in tables.items()}, skipped
