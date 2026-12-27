@@ -123,7 +123,7 @@ Both are scored only on races they had never seen.
 npm install && npm run build && npm start       # the website, at http://localhost:4310
 
 uv venv --python 3.12 && uv pip install -r requirements.txt
-.venv/bin/python -m pytest                      # 228 tests
+.venv/bin/python -m pytest                      # 232 tests
 ```
 
 <details>
