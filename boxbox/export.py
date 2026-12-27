@@ -77,7 +77,8 @@ def main():
     for c in DRY:
         b = np.array([tyres.pace(x["tyre"], [c] * 40, ages) for x in boots])
         curves[c] = {"mid": tyres.pace(m["tyre"], [c] * 40, ages), "low": np.quantile(b, 0.05, 0), "high": np.quantile(b, 0.95, 0),
-                     "laps_seen": int((laps["compound"] == c).sum())}
+                     "laps_seen": int((laps["compound"] == c).sum()),
+                     "last_age": int(min(40, laps.loc[laps["compound"] == c, "tyre_age"].quantile(0.99)))}  # beyond this there is little data
     with duckdb.connect(str(DB), read_only=True) as con:
         count = con.execute("SELECT (SELECT count(*) FROM races), (SELECT count(*) FROM laps), (SELECT min(year) FROM races), (SELECT max(year) FROM races), (SELECT count(*) FROM pit_stops)").fetchone()
     gaps = pd.cut(ev.kept["gap"], [0, 4, 8, 12, 16, 20, 25])

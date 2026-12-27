@@ -1,0 +1,2097 @@
+{
+ "title": "Should Hamilton have pitted?",
+ "summary": "In the last race of 2021, Lewis Hamilton stayed out on old tyres behind a safety car and lost the title on the final lap. I used 137 races from 2021 to 2026 to test whether he should have stopped. The main model gives him 73% if he stays out and 74% if he stops: close to a coin flip. The two choices were bets on different safety car lengths. Corrections I found while checking my own work shift that to 69% and 58%.",
+ "updated": "2026-12-26",
+ "sections": [
+  {
+   "id": "data",
+   "title": "The data",
+   "question": "What data is there, and how do three sources become one?",
+   "body": [
+    "The question is simple. In the last race of 2021, in Abu Dhabi, Lewis Hamilton led with 5 laps to go when an accident brought out the safety car. That is a road car that leads the field slowly, with no overtaking, while the track is cleared. Hamilton stayed out on old tyres. Max Verstappen, second, stopped for new ones. They were level on points, so whoever finished ahead of the other won the title. Should Hamilton have stopped?",
+    "One race cannot answer that, so I collected 137 races from 2021 to 2026: 151,307 laps and 4,954 pit lane entries. (In a pit stop, a car leaves the track to change tyres.)",
+    "No free source has it all. FastF1 has laps and tyres for the first two seasons, OpenF1 has the later ones, and Jolpica has the official results. They use different names, clocks and layouts. I wrote a small reader for each so that they end up in the same form: times in seconds, and one clock shared by every driver in a race. The result is one DuckDB file with 8 tables."
+   ],
+   "sql": "SELECT year, source AS timing_source, count(*) AS races,\n       (SELECT count(*) FROM laps JOIN races USING (race_id) WHERE year = r.year) AS laps,\n       (SELECT count(*) FROM pit_stops JOIN races USING (race_id) WHERE year = r.year) AS pit_entries,\n       (SELECT count(*) FROM neutral JOIN races USING (race_id) WHERE year = r.year AND kind = 'SC') AS safety_cars\nFROM races r\nGROUP BY year, source\nORDER BY year",
+   "table": {
+    "columns": [
+     "year",
+     "timing_source",
+     "races",
+     "laps",
+     "pit_entries",
+     "safety_cars"
+    ],
+    "rows": [
+     [
+      2021,
+      "FastF1",
+      22,
+      23757,
+      846,
+      15
+     ],
+     [
+      2022,
+      "FastF1",
+      22,
+      23577,
+      836,
+      21
+     ],
+     [
+      2023,
+      "OpenF1",
+      22,
+      24379,
+      693,
+      16
+     ],
+     [
+      2024,
+      "OpenF1",
+      24,
+      26574,
+      825,
+      13
+     ],
+     [
+      2025,
+      "OpenF1",
+      24,
+      26211,
+      815,
+      17
+     ],
+     [
+      2026,
+      "OpenF1",
+      23,
+      26809,
+      939,
+      16
+     ]
+    ],
+    "total_rows": 6
+   },
+   "chart": {
+    "type": "bar",
+    "x": {
+     "label": "Season",
+     "values": [
+      2021,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026
+     ]
+    },
+    "series": [
+     {
+      "name": "Laps",
+      "values": [
+       23757.0,
+       23577.0,
+       24379.0,
+       26574.0,
+       26211.0,
+       26809.0
+      ]
+     }
+    ],
+    "y_label": "Laps recorded",
+    "note": "The timing source changes after 2022."
+   },
+   "takeaway": "137 races now sit in one database, with one row per driver per lap."
+  },
+  {
+   "id": "trust",
+   "title": "Can the data be trusted?",
+   "question": "Does it agree with the official results and with an independent source?",
+   "body": [
+    "I first checked the winners. I order cars by the moment they cross the line, so the first car on the last lap should be the official winner. That is true in 135 of 137 races. The table shows the other 2. At the 2024 Belgian Grand Prix, George Russell crossed the line first and was disqualified after the race. At the 2026 Azerbaijan Grand Prix, the official winning margin was 0.196 s. My clock puts the two cars 0.003 s apart in the other order.",
+    "That second kind of miss is about precision. Against official finishing gaps, the typical error is 0.000 s in the FastF1 seasons and 0.055 s in the OpenF1 seasons, where the clock is less exact. So I treat very small gaps as level.",
+    "Then I compared 4,639 laps from 4 races with lap times from Jolpica. 99.98% match to the thousandth of a second. The one exception is Lance Stroll's lap 4 at the 2021 Styrian Grand Prix, 142.5 s instead of 71.3 s, because the timing feed merged two laps into one. The models skip any lap more than 6% away from the race's typical lap, so it does no harm."
+   ],
+   "sql": "SELECT year, event, official.driver AS official_winner, ours.driver AS first_at_the_line,\n       round(late.gap_to_leader, 3) AS gap_s, theirs.status AS official_status_of_first_car\nFROM results official\nJOIN races USING (race_id)\nJOIN laps ours ON ours.race_id = official.race_id AND ours.lap = total_laps AND ours.position = 1\nJOIN laps late ON late.race_id = official.race_id AND late.lap = total_laps AND late.driver = official.driver\nJOIN results theirs ON theirs.race_id = official.race_id AND theirs.driver = ours.driver\nWHERE official.position = 1 AND ours.driver <> official.driver\nORDER BY year, event",
+   "table": {
+    "columns": [
+     "year",
+     "event",
+     "official_winner",
+     "first_at_the_line",
+     "gap_s",
+     "official_status_of_first_car"
+    ],
+    "rows": [
+     [
+      2024,
+      "Belgian Grand Prix",
+      "HAM",
+      "RUS",
+      0.506,
+      "Disqualified"
+     ],
+     [
+      2026,
+      "Azerbaijan Grand Prix",
+      "RUS",
+      "VER",
+      0.003,
+      "Finished"
+     ]
+    ],
+    "total_rows": 2
+   },
+   "chart": {
+    "type": "scatter",
+    "x": {
+     "label": "Lap time from Jolpica (s)",
+     "values": [
+      68.701,
+      68.792,
+      69.023,
+      69.082,
+      69.365,
+      69.394,
+      69.62,
+      69.665,
+      69.747,
+      69.923,
+      69.95,
+      70.038,
+      70.102,
+      70.322,
+      70.519,
+      70.522,
+      70.602,
+      70.726,
+      70.759,
+      70.967,
+      70.985,
+      71.251,
+      71.308,
+      71.566,
+      71.581,
+      71.761,
+      72.211,
+      72.273,
+      73.658,
+      75.954,
+      75.959,
+      75.97,
+      76.304,
+      76.607,
+      76.819,
+      76.905,
+      77.011,
+      77.056,
+      77.091,
+      77.114,
+      77.202,
+      77.272,
+      77.375,
+      77.657,
+      78.036,
+      78.348,
+      78.404,
+      78.51,
+      78.527,
+      78.829,
+      78.838,
+      79.091,
+      79.405,
+      80.396,
+      88.262,
+      90.942,
+      91.781,
+      92.362,
+      92.417,
+      93.579,
+      93.865,
+      93.884,
+      94.419,
+      94.45,
+      94.508,
+      94.593,
+      94.687,
+      94.782,
+      94.94,
+      94.988,
+      95.038,
+      95.328,
+      95.758,
+      95.822,
+      96.101,
+      96.195,
+      96.554,
+      96.836,
+      97.21,
+      97.216,
+      97.238,
+      97.659,
+      97.738,
+      98.102,
+      98.206,
+      98.331,
+      98.585,
+      98.593,
+      98.704,
+      98.742,
+      98.83,
+      98.871,
+      98.888,
+      99.011,
+      99.144,
+      99.197,
+      99.855,
+      99.959,
+      102.252,
+      111.044,
+      113.456,
+      114.587,
+      117.326,
+      141.333,
+      152.326
+     ]
+    },
+    "series": [
+     {
+      "name": "Lap time in my database",
+      "values": [
+       68.701,
+       68.792,
+       69.023,
+       69.082,
+       69.365,
+       69.394,
+       69.62,
+       69.665,
+       69.747,
+       69.923,
+       69.95,
+       70.038,
+       70.102,
+       70.322,
+       70.519,
+       70.522,
+       70.602,
+       70.726,
+       70.759,
+       70.967,
+       70.985,
+       71.251,
+       142.514,
+       71.566,
+       71.581,
+       71.761,
+       72.211,
+       72.273,
+       73.658,
+       75.954,
+       75.959,
+       75.97,
+       76.304,
+       76.607,
+       76.819,
+       76.905,
+       77.011,
+       77.056,
+       77.091,
+       77.114,
+       77.202,
+       77.272,
+       77.375,
+       77.657,
+       78.036,
+       78.348,
+       78.404,
+       78.51,
+       78.527,
+       78.829,
+       78.838,
+       79.091,
+       79.405,
+       80.396,
+       88.262,
+       90.942,
+       91.781,
+       92.362,
+       92.417,
+       93.579,
+       93.865,
+       93.884,
+       94.419,
+       94.45,
+       94.508,
+       94.593,
+       94.687,
+       94.782,
+       94.94,
+       94.988,
+       95.038,
+       95.328,
+       95.758,
+       95.822,
+       96.101,
+       96.195,
+       96.554,
+       96.836,
+       97.21,
+       97.216,
+       97.238,
+       97.659,
+       97.738,
+       98.102,
+       98.206,
+       98.331,
+       98.585,
+       98.593,
+       98.704,
+       98.742,
+       98.83,
+       98.871,
+       98.888,
+       99.011,
+       99.144,
+       99.197,
+       99.855,
+       99.959,
+       102.252,
+       111.044,
+       113.456,
+       114.587,
+       117.326,
+       141.333,
+       152.326
+      ]
+     }
+    ],
+    "y_label": "My lap time (s)",
+    "note": "A sample of 105 laps, with every mismatch included. Identical times fall on the diagonal."
+   },
+   "takeaway": "Winners match in 135 of 137 races, the exceptions have clear causes, and 99.98% of the lap times I checked are identical."
+  },
+  {
+   "id": "seasons",
+   "title": "How racing has changed",
+   "question": "Is overtaking equally likely in every season?",
+   "body": [
+    "First I needed a fixed meaning for overtaking. I count one when a car starts a lap behind another and finishes it ahead. Both must be racing at normal speed, with no safety car, and neither may be in the pits on that lap or the laps either side. Places gained on the first lap are left out. So are passes that were undone before the end of the lap.",
+    "New car rules arrived in 2022 and 2026, and overtaking rose in both years: from 23 to 31 a race, and from 26 to 43. The timing fits, but it does not prove the rules were the cause. The data source changes in 2023, so I checked for a side effect: passes decided by less than 0.1 s are 8% of the total before and 10% after.",
+    "This matters for the question. Abu Dhabi 2021 comes from the season with the fewest overtakes, and most of my evidence comes from later years."
+   ],
+   "sql": "WITH timed AS (\n  SELECT race_id, driver, lap, end_s, lap_time, status, position,\n         lag(lap) OVER car AS last_lap,\n         lag(end_s) OVER car AS last_end,\n         pit_in OR pit_out\n           OR coalesce(lag(pit_in OR pit_out) OVER car, false)\n           OR coalesce(lead(pit_in OR pit_out) OVER car, false) AS near_stop,\n         median(lap_time) OVER (PARTITION BY race_id, lap) AS field_pace\n  FROM laps\n  WINDOW car AS (PARTITION BY race_id, driver ORDER BY lap)\n),\nracing AS (\n  SELECT * FROM timed\n  WHERE status = 'GREEN' AND NOT near_stop AND last_lap = lap - 1\n    AND lap_time < 1.1 * field_pace\n    AND abs(end_s - last_end - lap_time) < 1\n),\novertakes AS (\n  SELECT b.race_id, b.lap, b.driver AS passer, a.driver AS passed, b.position\n  FROM racing a JOIN racing b USING (race_id, lap)\n  WHERE b.last_end > a.last_end AND b.end_s < a.end_s\n)\nSELECT year, count(*) AS races,\n       (SELECT count(*) FROM overtakes JOIN races USING (race_id) WHERE year = r.year) AS overtakes,\n       round((SELECT count(*) FROM overtakes JOIN races USING (race_id) WHERE year = r.year) / count(*), 1) AS overtakes_per_race,\n       (SELECT count(DISTINCT race_id) FROM neutral JOIN races USING (race_id) WHERE year = r.year AND kind = 'SC') AS races_with_safety_car\nFROM races r\nGROUP BY year\nORDER BY year",
+   "table": {
+    "columns": [
+     "year",
+     "races",
+     "overtakes",
+     "overtakes_per_race",
+     "races_with_safety_car"
+    ],
+    "rows": [
+     [
+      2021,
+      22,
+      512,
+      23.3,
+      13
+     ],
+     [
+      2022,
+      22,
+      682,
+      31.0,
+      16
+     ],
+     [
+      2023,
+      22,
+      737,
+      33.5,
+      13
+     ],
+     [
+      2024,
+      24,
+      678,
+      28.3,
+      8
+     ],
+     [
+      2025,
+      24,
+      633,
+      26.4,
+      12
+     ],
+     [
+      2026,
+      23,
+      998,
+      43.4,
+      11
+     ]
+    ],
+    "total_rows": 6
+   },
+   "chart": {
+    "type": "bar",
+    "x": {
+     "label": "Season",
+     "values": [
+      2021,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026
+     ]
+    },
+    "series": [
+     {
+      "name": "Overtakes per race",
+      "values": [
+       23.3,
+       31.0,
+       33.5,
+       28.3,
+       26.4,
+       43.4
+      ]
+     }
+    ],
+    "y_label": "Overtakes per race",
+    "note": "Counted at the start/finish line, lap 1 excluded."
+   },
+   "takeaway": "Overtakes per race range from 23 in 2021 to 43 in 2026, so the season matters."
+  },
+  {
+   "id": "pit-cost",
+   "title": "What a pit stop costs",
+   "question": "How much time does a driver lose by stopping?",
+   "body": [
+    "I add up the lap into the pits and the lap out of them, then take away two of that driver's normal laps. Across 2,794 stops made at full racing speed, the typical cost is 22.5 s. The circuit matters: 18.9 s at Circuit de Spa-Francorchamps, 27.3 s at Lusail International Circuit. Yas Marina, the Abu Dhabi track, is at 22.7 s.",
+    "One value was impossible: a stop of 2,520 seconds, or 42 minutes. It is Sergio Perez at Suzuka Circuit in 2023. The car was parked in the garage and later sent out again, so one lap took 2,589 s. That is a repair, not a tyre change. I now ignore anything above 90 s, which removes 9 values. Left in, that one value would have moved the average stop at that circuit from 24 s to 49 s.",
+    "Behind a safety car everyone else is slow too, so a stop costs less. That is why teams rush to the pits when one appears."
+   ],
+   "sql": "WITH cost AS (\n  SELECT circuit, count(*) AS stops,\n         round(median(pit_loss), 1) AS typical_cost_s,\n         round(quantile_cont(pit_loss, 0.25), 1) AS low_s,\n         round(quantile_cont(pit_loss, 0.75), 1) AS high_s\n  FROM pit_stops JOIN races USING (race_id)\n  WHERE status = 'GREEN' AND pit_loss IS NOT NULL\n  GROUP BY circuit\n  HAVING count(*) >= 40\n)\nSELECT * FROM cost\nQUALIFY row_number() OVER (ORDER BY typical_cost_s, circuit) <= 5\n     OR row_number() OVER (ORDER BY typical_cost_s DESC, circuit) <= 5\n     OR circuit = 'Yas Marina Circuit'\nORDER BY typical_cost_s, circuit",
+   "table": {
+    "columns": [
+     "circuit",
+     "stops",
+     "typical_cost_s",
+     "low_s",
+     "high_s"
+    ],
+    "rows": [
+     [
+      "Circuit de Spa-Francorchamps",
+      143,
+      18.9,
+      17.9,
+      21.5
+     ],
+     [
+      "Circuit Gilles Villeneuve",
+      77,
+      20.1,
+      19.3,
+      23.4
+     ],
+     [
+      "Miami International Autodrome",
+      48,
+      20.2,
+      19.2,
+      21.7
+     ],
+     [
+      "Albert Park Grand Prix Circuit",
+      51,
+      20.5,
+      19.2,
+      21.8
+     ],
+     [
+      "Circuit de Monaco",
+      84,
+      20.7,
+      19.5,
+      22.3
+     ],
+     [
+      "Yas Marina Circuit",
+      169,
+      22.7,
+      22.0,
+      24.1
+     ],
+     [
+      "Shanghai International Circuit",
+      54,
+      23.4,
+      22.1,
+      24.3
+     ],
+     [
+      "Bahrain International Circuit",
+      152,
+      23.7,
+      23.0,
+      25.1
+     ],
+     [
+      "Marina Bay Street Circuit",
+      69,
+      24.7,
+      23.2,
+      29.3
+     ],
+     [
+      "Autodromo Nazionale di Monza",
+      102,
+      25.4,
+      24.7,
+      26.4
+     ],
+     [
+      "Lusail International Circuit",
+      139,
+      27.3,
+      26.3,
+      28.7
+     ]
+    ],
+    "total_rows": 11
+   },
+   "chart": {
+    "type": "bar",
+    "x": {
+     "label": "Circuit",
+     "values": [
+      "Spa-Francorchamps",
+      "Gilles Villeneuve",
+      "Miami",
+      "Albert Park",
+      "Monaco",
+      "Yas Marina",
+      "Shanghai",
+      "Bahrain",
+      "Marina Bay",
+      "Monza",
+      "Lusail"
+     ]
+    },
+    "series": [
+     {
+      "name": "Typical cost",
+      "values": [
+       18.9,
+       20.1,
+       20.2,
+       20.5,
+       20.7,
+       22.7,
+       23.4,
+       23.7,
+       24.7,
+       25.4,
+       27.3
+      ],
+      "low": [
+       17.9,
+       19.3,
+       19.2,
+       19.2,
+       19.5,
+       22.0,
+       22.1,
+       23.0,
+       23.2,
+       24.7,
+       26.3
+      ],
+      "high": [
+       21.5,
+       23.4,
+       21.7,
+       21.8,
+       22.3,
+       24.1,
+       24.3,
+       25.1,
+       29.3,
+       26.4,
+       28.7
+      ]
+     }
+    ],
+    "y_label": "Seconds lost",
+    "note": "The five cheapest and five dearest circuits with at least 40 measured stops, plus Yas Marina. The ranges hold the middle half of all stops."
+   },
+   "takeaway": "A stop at full racing speed costs about 22.5 seconds, and 22.7 at Yas Marina."
+  },
+  {
+   "id": "raw-wear",
+   "title": "A misleading average",
+   "question": "Do cars get slower as their tyres get older?",
+   "body": [
+    "Drivers choose between three dry tyres. Soft is quickest and wears fastest, hard is slowest and lasts longest, medium sits in between. Every tyre should get slower with age. So I averaged lap times by tyre age, as a percentage of each race's typical lap.",
+    "The averages say the opposite. On hard tyres, laps go from -0.06% when the tyre is new to -0.32% after 36 laps, which is faster. The tyres did not improve. Cars burn fuel during a race, get lighter and speed up, and that hides the wear. Only cars that are kind to their tyres reach a high tyre age, which adds to the illusion."
+   ],
+   "sql": "WITH clean AS (\n  SELECT compound, tyre_age,\n         100 * (lap_time / median(lap_time) OVER (PARTITION BY race_id) - 1) AS pct_slower\n  FROM laps WHERE is_clean\n)\nSELECT CAST(5 * floor((tyre_age - 1) / 5) + 1 AS INTEGER) AS tyre_age_from,\n       CAST(5 * floor((tyre_age - 1) / 5) + 5 AS INTEGER) AS tyre_age_to,\n       round(avg(pct_slower) FILTER (compound = 'SOFT'), 2) AS soft,\n       round(avg(pct_slower) FILTER (compound = 'MEDIUM'), 2) AS medium,\n       round(avg(pct_slower) FILTER (compound = 'HARD'), 2) AS hard,\n       count(*) AS laps\nFROM clean\nWHERE pct_slower BETWEEN -6 AND 6 AND tyre_age <= 40\nGROUP BY ALL\nORDER BY tyre_age_from",
+   "table": {
+    "columns": [
+     "tyre_age_from",
+     "tyre_age_to",
+     "soft",
+     "medium",
+     "hard",
+     "laps"
+    ],
+    "rows": [
+     [
+      1,
+      5,
+      0.43,
+      0.5,
+      -0.06,
+      17196
+     ],
+     [
+      6,
+      10,
+      0.12,
+      0.39,
+      -0.06,
+      25385
+     ],
+     [
+      11,
+      15,
+      0.02,
+      0.33,
+      -0.15,
+      23424
+     ],
+     [
+      16,
+      20,
+      0.03,
+      0.26,
+      -0.19,
+      18332
+     ],
+     [
+      21,
+      25,
+      -0.08,
+      0.12,
+      -0.24,
+      12762
+     ],
+     [
+      26,
+      30,
+      -0.1,
+      0.08,
+      -0.29,
+      8296
+     ],
+     [
+      31,
+      35,
+      0.03,
+      0.01,
+      -0.39,
+      4754
+     ],
+     [
+      36,
+      40,
+      0.08,
+      0.17,
+      -0.32,
+      2539
+     ]
+    ],
+    "total_rows": 8
+   },
+   "chart": {
+    "type": "line",
+    "x": {
+     "label": "Tyre age (laps, start of each group of five)",
+     "values": [
+      1,
+      6,
+      11,
+      16,
+      21,
+      26,
+      31,
+      36
+     ]
+    },
+    "series": [
+     {
+      "name": "Soft",
+      "values": [
+       0.43,
+       0.12,
+       0.02,
+       0.03,
+       -0.08,
+       -0.1,
+       0.03,
+       0.08
+      ]
+     },
+     {
+      "name": "Medium",
+      "values": [
+       0.5,
+       0.39,
+       0.33,
+       0.26,
+       0.12,
+       0.08,
+       0.01,
+       0.17
+      ]
+     },
+     {
+      "name": "Hard",
+      "values": [
+       -0.06,
+       -0.06,
+       -0.15,
+       -0.19,
+       -0.24,
+       -0.29,
+       -0.39,
+       -0.32
+      ]
+     }
+    ],
+    "y_label": "Lap time against race median (%)",
+    "note": "Lower is faster. Clean dry laps only: no pit stops, no safety car, no first lap."
+   },
+   "takeaway": "Plain averages point the wrong way, because fuel hides tyre wear."
+  },
+  {
+   "id": "tyre-model",
+   "title": "Separating tyres from fuel",
+   "question": "How much is a fresh tyre really worth?",
+   "body": [
+    "My first model gave fuel its own trend over the race and gave tyres what was left. It failed. On 43 races, all I had loaded at the time, its error on races it had not seen was 0.88 (in % of a lap). Simply guessing the average gain from a stop gave 0.63. The cause is that fuel load and tyre age both change by exactly one step every lap, so the model could not tell which one was slowing the car.",
+    "The fix was to stop modelling fuel. I compare cars with each other on the same lap of the same race. Fuel, weather and track are then nearly the same for everyone and cancel out. What is left is the car and driver, and the tyre. The code is in boxbox/tyres.py.",
+    "Now the wear is visible. At the end in Abu Dhabi, Hamilton's hard tyres were 45 laps old and Verstappen's softs 8. The model puts that difference at 1.5% of a lap, about 1.4 s (90% range 1.2 to 1.5). One caution: only 8% of soft-tyre laps are on tyres older than 25 laps, so the right end of the soft line is weak."
+   ],
+   "table": {
+    "columns": [
+     "tyre_age",
+     "soft_pct",
+     "soft_low",
+     "soft_high",
+     "medium_pct",
+     "medium_low",
+     "medium_high",
+     "hard_pct",
+     "hard_low",
+     "hard_high"
+    ],
+    "rows": [
+     [
+      1,
+      -0.1,
+      -0.27,
+      0.07,
+      -0.2,
+      -0.31,
+      -0.09,
+      0.11,
+      0.09,
+      0.13
+     ],
+     [
+      5,
+      0.17,
+      0.05,
+      0.31,
+      0.41,
+      0.3,
+      0.53,
+      0.54,
+      0.45,
+      0.66
+     ],
+     [
+      10,
+      0.61,
+      0.49,
+      0.74,
+      0.81,
+      0.69,
+      0.94,
+      0.85,
+      0.74,
+      0.96
+     ],
+     [
+      15,
+      1.04,
+      0.9,
+      1.19,
+      1.21,
+      1.07,
+      1.34,
+      1.16,
+      1.03,
+      1.28
+     ],
+     [
+      20,
+      1.23,
+      1.09,
+      1.38,
+      1.36,
+      1.23,
+      1.49,
+      1.33,
+      1.2,
+      1.46
+     ],
+     [
+      30,
+      1.39,
+      1.24,
+      1.55,
+      1.6,
+      1.46,
+      1.76,
+      1.62,
+      1.47,
+      1.77
+     ],
+     [
+      40,
+      1.33,
+      1.08,
+      1.65,
+      1.77,
+      1.56,
+      1.98,
+      1.84,
+      1.67,
+      2.06
+     ]
+    ],
+    "total_rows": 7
+   },
+   "chart": {
+    "type": "line",
+    "x": {
+     "label": "Tyre age (laps)",
+     "values": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40
+     ]
+    },
+    "series": [
+     {
+      "name": "Soft",
+      "values": [
+       -0.1,
+       -0.032,
+       0.036,
+       0.104,
+       0.172,
+       0.258,
+       0.345,
+       0.432,
+       0.518,
+       0.605,
+       0.692,
+       0.778,
+       0.865,
+       0.952,
+       1.038,
+       1.077,
+       1.115,
+       1.153,
+       1.192,
+       1.23,
+       1.269,
+       1.307,
+       1.345,
+       1.384,
+       1.422,
+       1.416,
+       1.41,
+       1.404,
+       1.398,
+       1.392,
+       1.386,
+       1.379,
+       1.373,
+       1.367,
+       1.361,
+       1.355,
+       1.349,
+       1.343,
+       1.336,
+       1.33
+      ],
+      "low": [
+       -0.267,
+       -0.174,
+       -0.083,
+       -0.003,
+       0.052,
+       0.138,
+       0.226,
+       0.316,
+       0.404,
+       0.491,
+       0.572,
+       0.657,
+       0.74,
+       0.824,
+       0.898,
+       0.946,
+       0.985,
+       1.019,
+       1.052,
+       1.085,
+       1.124,
+       1.159,
+       1.191,
+       1.222,
+       1.258,
+       1.268,
+       1.256,
+       1.252,
+       1.251,
+       1.243,
+       1.23,
+       1.219,
+       1.211,
+       1.198,
+       1.182,
+       1.167,
+       1.154,
+       1.128,
+       1.097,
+       1.077
+      ],
+      "high": [
+       0.07,
+       0.104,
+       0.163,
+       0.226,
+       0.307,
+       0.394,
+       0.479,
+       0.567,
+       0.655,
+       0.741,
+       0.824,
+       0.914,
+       1.004,
+       1.093,
+       1.185,
+       1.217,
+       1.255,
+       1.296,
+       1.337,
+       1.375,
+       1.422,
+       1.46,
+       1.503,
+       1.548,
+       1.592,
+       1.568,
+       1.561,
+       1.555,
+       1.557,
+       1.555,
+       1.553,
+       1.566,
+       1.575,
+       1.581,
+       1.599,
+       1.604,
+       1.613,
+       1.625,
+       1.638,
+       1.651
+      ]
+     },
+     {
+      "name": "Medium",
+      "values": [
+       -0.198,
+       -0.045,
+       0.108,
+       0.262,
+       0.415,
+       0.494,
+       0.574,
+       0.654,
+       0.733,
+       0.813,
+       0.893,
+       0.972,
+       1.052,
+       1.132,
+       1.211,
+       1.241,
+       1.271,
+       1.301,
+       1.331,
+       1.361,
+       1.391,
+       1.421,
+       1.45,
+       1.48,
+       1.51,
+       1.527,
+       1.545,
+       1.562,
+       1.579,
+       1.596,
+       1.614,
+       1.631,
+       1.648,
+       1.665,
+       1.682,
+       1.7,
+       1.717,
+       1.734,
+       1.751,
+       1.769
+      ],
+      "low": [
+       -0.308,
+       -0.155,
+       0.006,
+       0.159,
+       0.304,
+       0.382,
+       0.461,
+       0.537,
+       0.615,
+       0.693,
+       0.771,
+       0.85,
+       0.927,
+       1.001,
+       1.074,
+       1.107,
+       1.14,
+       1.169,
+       1.198,
+       1.231,
+       1.26,
+       1.288,
+       1.317,
+       1.344,
+       1.369,
+       1.39,
+       1.408,
+       1.422,
+       1.437,
+       1.456,
+       1.47,
+       1.487,
+       1.5,
+       1.514,
+       1.522,
+       1.53,
+       1.536,
+       1.54,
+       1.553,
+       1.562
+      ],
+      "high": [
+       -0.09,
+       0.058,
+       0.214,
+       0.376,
+       0.534,
+       0.612,
+       0.693,
+       0.772,
+       0.85,
+       0.935,
+       1.016,
+       1.095,
+       1.174,
+       1.259,
+       1.344,
+       1.373,
+       1.4,
+       1.435,
+       1.464,
+       1.491,
+       1.522,
+       1.557,
+       1.59,
+       1.626,
+       1.66,
+       1.679,
+       1.707,
+       1.724,
+       1.746,
+       1.761,
+       1.787,
+       1.797,
+       1.806,
+       1.833,
+       1.858,
+       1.878,
+       1.909,
+       1.929,
+       1.953,
+       1.983
+      ]
+     },
+     {
+      "name": "Hard",
+      "values": [
+       0.108,
+       0.216,
+       0.325,
+       0.433,
+       0.541,
+       0.603,
+       0.665,
+       0.728,
+       0.79,
+       0.852,
+       0.914,
+       0.976,
+       1.038,
+       1.101,
+       1.163,
+       1.197,
+       1.231,
+       1.265,
+       1.299,
+       1.333,
+       1.368,
+       1.402,
+       1.436,
+       1.47,
+       1.504,
+       1.527,
+       1.55,
+       1.572,
+       1.595,
+       1.617,
+       1.64,
+       1.663,
+       1.685,
+       1.708,
+       1.73,
+       1.753,
+       1.776,
+       1.798,
+       1.821,
+       1.844
+      ],
+      "low": [
+       0.09,
+       0.179,
+       0.269,
+       0.358,
+       0.448,
+       0.507,
+       0.567,
+       0.625,
+       0.682,
+       0.739,
+       0.796,
+       0.852,
+       0.912,
+       0.973,
+       1.027,
+       1.062,
+       1.096,
+       1.129,
+       1.163,
+       1.196,
+       1.226,
+       1.259,
+       1.291,
+       1.323,
+       1.356,
+       1.38,
+       1.406,
+       1.429,
+       1.452,
+       1.474,
+       1.497,
+       1.519,
+       1.539,
+       1.556,
+       1.575,
+       1.594,
+       1.614,
+       1.634,
+       1.648,
+       1.666
+      ],
+      "high": [
+       0.132,
+       0.263,
+       0.395,
+       0.526,
+       0.658,
+       0.721,
+       0.782,
+       0.842,
+       0.903,
+       0.964,
+       1.027,
+       1.089,
+       1.151,
+       1.217,
+       1.283,
+       1.319,
+       1.356,
+       1.391,
+       1.426,
+       1.462,
+       1.498,
+       1.535,
+       1.574,
+       1.611,
+       1.649,
+       1.673,
+       1.697,
+       1.722,
+       1.744,
+       1.773,
+       1.8,
+       1.824,
+       1.856,
+       1.885,
+       1.914,
+       1.943,
+       1.971,
+       1.999,
+       2.032,
+       2.057
+      ]
+     }
+    ],
+    "y_label": "Slower than a new hard tyre (%)",
+    "note": "Shaded ranges are 90%, from 200 refits on resampled races."
+   },
+   "takeaway": "Compared fairly, the tyres in Abu Dhabi were worth about 1.4 s a lap to Verstappen."
+  },
+  {
+   "id": "tyre-test",
+   "title": "Testing the tyre model",
+   "question": "Does it work on races it has not seen?",
+   "body": [
+    "Every pit stop is a small experiment: one car gets new tyres and the others do not. I took 2,732 stops in 116 races. For each, I measured how much faster the car became over the next 5 laps, compared with cars that stayed out. The typical gain was 1.3% of a lap. The model then had to predict each gain with that race hidden from it.",
+    "It beats guessing the average, but only just: the error falls from 0.754 to 0.732, or 3%. Resampling the races puts the improvement between 0.00 and 0.04, so it may be close to nothing. It also predicts gains that are 0.14 points too low on average. Single stops are noisy, because traffic, mistakes and team orders all count, so I trust the model for averages and not for any one car."
+   ],
+   "table": {
+    "columns": [
+     "method",
+     "average_error_pct_of_lap"
+    ],
+    "rows": [
+     [
+      "Assume stopping gains nothing",
+      1.412
+     ],
+     [
+      "Use the average gain of other races",
+      0.754
+     ],
+     [
+      "Tyre model",
+      0.732
+     ]
+    ],
+    "total_rows": 3
+   },
+   "chart": {
+    "type": "line",
+    "x": {
+     "label": "Predicted gain (% of a lap)",
+     "values": [
+      0.63,
+      0.98,
+      1.19,
+      1.38,
+      1.67
+     ]
+    },
+    "series": [
+     {
+      "name": "What happened",
+      "values": [
+       0.834,
+       1.172,
+       1.383,
+       1.532,
+       1.653
+      ]
+     },
+     {
+      "name": "Perfect prediction",
+      "values": [
+       0.626,
+       0.985,
+       1.188,
+       1.38,
+       1.668
+      ]
+     }
+    ],
+    "y_label": "Actual gain (% of a lap)",
+    "note": "Stops sorted into five equal groups by predicted gain, about 547 in each."
+   },
+   "takeaway": "On races it has not seen, the tyre model is about 3% better than a simple average. That is a small edge."
+  },
+  {
+   "id": "safety-cars",
+   "title": "Safety cars",
+   "question": "How often do they appear, and how long do they stay?",
+   "body": [
+    "There were 98 safety cars, and 73 of 137 races (53%) had at least one. For Abu Dhabi, the useful ones are those in dry races that did not cover the start. That leaves 62, with Abu Dhabi 2021 itself left out. The typical one lasted 4 laps.",
+    "The safety car in Abu Dhabi came out on lap 53 of 58. If it stayed 6 laps, the race would finish behind it and nobody could pass. In the sample, 12 of 62 (19%) lasted that long. This is a small sample, so that share could easily be anywhere from 12% to 29%.",
+    "Some never led back to racing. A red flag, which stops the race completely, cut 8 short. Of the 7 that lasted one or two laps, none led back to racing. If I leave out the red flags and count safety cars still out at the finish as long ones, the share that would have lasted to the end becomes 14 of 54 (26%)."
+   ],
+   "sql": "WITH sc AS (\n  SELECT end_lap - start_lap + 1 AS laps,\n         end_lap >= total_laps AS race_ended,\n         EXISTS (SELECT 1 FROM neutral r WHERE r.race_id = n.race_id AND r.kind = 'RED'\n                 AND r.start_lap BETWEEN n.start_lap AND n.end_lap + 1 AND r.start_s > n.start_s) AS red_flag\n  FROM neutral n JOIN races USING (race_id)\n  WHERE kind = 'SC' AND NOT wet AND start_lap > 1 AND race_id <> '2021-22'\n)\nSELECT laps, count(*) AS safety_cars,\n       count(*) FILTER (NOT red_flag AND NOT race_ended) AS racing_resumed,\n       count(*) FILTER (red_flag) AS stopped_by_red_flag,\n       count(*) FILTER (race_ended AND NOT red_flag) AS race_ended_first\nFROM sc\nGROUP BY laps\nORDER BY laps",
+   "table": {
+    "columns": [
+     "laps",
+     "safety_cars",
+     "racing_resumed",
+     "stopped_by_red_flag",
+     "race_ended_first"
+    ],
+    "rows": [
+     [
+      1,
+      1,
+      0,
+      1,
+      0
+     ],
+     [
+      2,
+      6,
+      0,
+      5,
+      1
+     ],
+     [
+      3,
+      12,
+      11,
+      1,
+      0
+     ],
+     [
+      4,
+      19,
+      17,
+      1,
+      1
+     ],
+     [
+      5,
+      12,
+      12,
+      0,
+      0
+     ],
+     [
+      6,
+      9,
+      8,
+      0,
+      1
+     ],
+     [
+      7,
+      2,
+      2,
+      0,
+      0
+     ],
+     [
+      8,
+      1,
+      1,
+      0,
+      0
+     ]
+    ],
+    "total_rows": 8
+   },
+   "chart": {
+    "type": "bar",
+    "x": {
+     "label": "Laps behind the safety car",
+     "values": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+     ]
+    },
+    "series": [
+     {
+      "name": "Racing resumed",
+      "values": [
+       0.0,
+       0.0,
+       11.0,
+       17.0,
+       12.0,
+       8.0,
+       2.0,
+       1.0
+      ]
+     },
+     {
+      "name": "Stopped by a red flag",
+      "values": [
+       1.0,
+       5.0,
+       1.0,
+       1.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     {
+      "name": "Race ended first",
+      "values": [
+       0.0,
+       1.0,
+       0.0,
+       1.0,
+       0.0,
+       1.0,
+       0.0,
+       0.0
+      ]
+     }
+    ],
+    "y_label": "Number of safety cars",
+    "note": "62 safety cars in dry races, not counting those at the start."
+   },
+   "takeaway": "A typical safety car lasts 4 laps, and roughly one in 4 would have lasted to the end in Abu Dhabi."
+  },
+  {
+   "id": "restarts",
+   "title": "Restarts",
+   "question": "When racing resumes, how often does the car behind get past?",
+   "body": [
+    "When the safety car leaves, the cars are nose to tail and racing starts again. That is a restart. I took every pair of neighbours from the 52 dry races that had one, 977 pairs, and checked who was in front after one to five laps. Then I grouped them by how much fresher the tyres of the car behind were.",
+    "With tyres of about the same age, the car behind is ahead after one lap 13% of the time. With tyres at least 10 laps fresher it is 32%, and 65% after five laps. Verstappen's tyres were 37 laps fresher.",
+    "There are only 50 pairs in that last group. The range around the one-lap figure runs from 18% to 47%."
+   ],
+   "sql": "WITH pairs AS (\n  SELECT ahead_age - behind_age AS fresher, passed_1, passed_3, passed_5\n  FROM restarts JOIN races USING (race_id)\n  WHERE NOT wet AND ahead_compound IN ('SOFT', 'MEDIUM', 'HARD') AND behind_compound IN ('SOFT', 'MEDIUM', 'HARD')\n)\nSELECT CASE WHEN fresher < -10 THEN '10+ laps older' WHEN fresher < -3 THEN '3 to 10 older'\n            WHEN fresher < 3 THEN 'about the same' WHEN fresher < 10 THEN '3 to 10 fresher'\n            ELSE '10+ laps fresher' END AS tyres_of_car_behind,\n       count(*) AS pairs,\n       round(100 * avg(passed_1::INT), 1) AS pct_ahead_after_1_lap,\n       round(100 * avg(passed_3::INT), 1) AS pct_ahead_after_3_laps,\n       round(100 * avg(passed_5::INT), 1) AS pct_ahead_after_5_laps\nFROM pairs\nGROUP BY ALL\nORDER BY min(fresher)",
+   "table": {
+    "columns": [
+     "tyres_of_car_behind",
+     "pairs",
+     "pct_ahead_after_1_lap",
+     "pct_ahead_after_3_laps",
+     "pct_ahead_after_5_laps"
+    ],
+    "rows": [
+     [
+      "10+ laps older",
+      39,
+      5.1,
+      5.7,
+      3.7
+     ],
+     [
+      "3 to 10 older",
+      71,
+      7.0,
+      13.4,
+      16.1
+     ],
+     [
+      "about the same",
+      690,
+      12.9,
+      15.7,
+      19.6
+     ],
+     [
+      "3 to 10 fresher",
+      127,
+      18.1,
+      20.7,
+      31.5
+     ],
+     [
+      "10+ laps fresher",
+      50,
+      32.0,
+      44.4,
+      64.7
+     ]
+    ],
+    "total_rows": 5
+   },
+   "chart": {
+    "type": "bar",
+    "x": {
+     "label": "Tyres of the car behind",
+     "values": [
+      "10+ laps older",
+      "3 to 10 older",
+      "about the same",
+      "3 to 10 fresher",
+      "10+ laps fresher"
+     ]
+    },
+    "series": [
+     {
+      "name": "After 1 lap",
+      "values": [
+       5.1,
+       7.0,
+       12.9,
+       18.1,
+       32.0
+      ],
+      "low": [
+       0.0,
+       2.701,
+       10.321,
+       12.605,
+       18.182
+      ],
+      "high": [
+       13.348,
+       12.732,
+       15.752,
+       24.167,
+       46.557
+      ]
+     },
+     {
+      "name": "After 5 laps",
+      "values": [
+       3.7,
+       16.1,
+       19.6,
+       31.5,
+       64.7
+      ],
+      "low": [
+       0.0,
+       10.0,
+       16.952,
+       24.345,
+       50.0
+      ],
+      "high": [
+       12.0,
+       23.077,
+       22.32,
+       39.537,
+       78.788
+      ]
+     }
+    ],
+    "y_label": "Car behind now ahead (%)",
+    "note": "Ranges are 90%, from resampling whole races."
+   },
+   "takeaway": "Much fresher tyres raise the chance of a pass on the first lap from about 13% to about 32%, but few cases exist."
+  },
+  {
+   "id": "calibration",
+   "title": "Testing the restart model",
+   "question": "When the model says 20%, does it happen 20% of the time?",
+   "body": [
+    "I turned the restart data into a model of three things: the tyre advantage, how fast the two cars were in that race, and the number of laps since the restart. Then I tested it on races it had not seen. The key check is calibration: when it says 20%, does it happen about 20% of the time?",
+    "Mostly, yes. Across five groups, prediction and reality differ by at most 2.3 percentage points. Its error score (log loss, lower is better) is 0.360, against 0.466 for simply using the average pass rate.",
+    "That score flatters the model. It judges each car on its pace over the whole race, and that includes laps after the restart it is trying to predict. So I repeated the test using only earlier laps, on the 492 pairs with at least 10 of them. The error there rises from 0.364 to 0.396. That still beats the average rate at 0.458, but about 35% of the improvement came from looking ahead."
+   ],
+   "table": {
+    "columns": [
+     "predicted_pct",
+     "actual_pct",
+     "cases"
+    ],
+    "rows": [
+     [
+      2.3,
+      2.8,
+      917
+     ],
+     [
+      6.8,
+      6.2,
+      916
+     ],
+     [
+      11.5,
+      9.5,
+      916
+     ],
+     [
+      19.0,
+      18.7,
+      916
+     ],
+     [
+      49.6,
+      51.9,
+      916
+     ]
+    ],
+    "total_rows": 5
+   },
+   "chart": {
+    "type": "line",
+    "x": {
+     "label": "Predicted chance (%)",
+     "values": [
+      2.3,
+      6.8,
+      11.5,
+      19.0,
+      49.6
+     ]
+    },
+    "series": [
+     {
+      "name": "What happened",
+      "values": [
+       2.835,
+       6.223,
+       9.498,
+       18.668,
+       51.856
+      ]
+     },
+     {
+      "name": "Perfect prediction",
+      "values": [
+       2.27,
+       6.765,
+       11.476,
+       18.952,
+       49.587
+      ]
+     }
+    ],
+    "y_label": "Actual share (%)",
+    "note": "977 pairs from 52 races. Each pair counts once per lap, up to five times, so the cases are not independent."
+   },
+   "takeaway": "The restart odds are well calibrated and beat a plain average, though by less than the first test suggested."
+  },
+  {
+   "id": "leader-stops",
+   "title": "Giving up the lead",
+   "question": "What happens to a car that stops under a safety car when the car behind stays out?",
+   "body": [
+    "Hamilton led by 11.9 s. If he stopped and Verstappen did not, would he still be ahead at the restart? I looked at every car in a dry race that stopped as a safety car came out, and paired it with each car up to 25 s behind that stayed out.",
+    "The size of the lead decides it. With a lead of 8 to 16 s, the car that stopped was still ahead in 26% of 147 pairs. The break-even lead is about 15 s. These pairs come from only 25 races, so the ranges on the chart are wide.",
+    "I left out 96 pairs in which the car behind had pitted on the lap before the safety car. Its own stop had not yet shown up in the gap, so it looked closer than it was. That made stopping look safer.",
+    "Most of these cars were not leading. For real leaders with a lead of 8 to 16 s, I found 5 pairs and the leader stayed ahead in 3. That is far too few to rely on."
+   ],
+   "sql": "WITH sc AS (\n  SELECT n.race_id, n.start_lap, n.end_lap\n  FROM neutral n JOIN races USING (race_id)\n  WHERE n.kind = 'SC' AND n.start_lap > 1 AND NOT wet AND n.race_id <> '2021-22'\n),\ncars AS (\n  SELECT sc.*, l.driver, l.position, l.end_s, l.pit_in AS just_stopped,\n         (SELECT count(*) FROM laps p WHERE p.race_id = l.race_id AND p.driver = l.driver\n            AND p.pit_in AND p.lap BETWEEN sc.start_lap AND sc.end_lap) AS stops,\n         (SELECT min(lap) FROM laps p WHERE p.race_id = l.race_id AND p.driver = l.driver\n            AND p.pit_in AND p.lap BETWEEN sc.start_lap AND sc.end_lap) AS stop_lap,\n         (SELECT end_s FROM laps e WHERE e.race_id = l.race_id AND e.driver = l.driver AND e.lap = sc.end_lap) AS restart_s\n  FROM sc JOIN laps l ON l.race_id = sc.race_id AND l.lap = sc.start_lap - 1\n),\npairs AS (\n  SELECT race_id, start_lap, a.driver AS a, b.driver AS b, a.position, b.just_stopped,\n         b.end_s - a.end_s AS gap, a.restart_s < b.restart_s AS kept\n  FROM cars a JOIN cars b USING (race_id, start_lap)\n  WHERE a.stops = 1 AND a.stop_lap <= start_lap + 1 AND b.stops = 0\n    AND b.position > a.position AND b.end_s - a.end_s <= 25\n    AND a.restart_s IS NOT NULL AND b.restart_s IS NOT NULL\n)\nSELECT least(4 * floor(gap / 4), 20)::INT AS lead_from_s,\n       CASE WHEN gap >= 20 THEN 25 ELSE 4 * floor(gap / 4)::INT + 4 END AS lead_to_s,\n       count(*) FILTER (NOT just_stopped) AS pairs,\n       round(100 * avg(kept::INT) FILTER (NOT just_stopped), 1) AS pct_still_ahead,\n       count(*) FILTER (just_stopped) AS left_out\nFROM pairs\nGROUP BY ALL\nORDER BY lead_from_s",
+   "table": {
+    "columns": [
+     "lead_from_s",
+     "lead_to_s",
+     "pairs",
+     "pct_still_ahead",
+     "left_out"
+    ],
+    "rows": [
+     [
+      0,
+      4,
+      126,
+      1.6,
+      11
+     ],
+     [
+      4,
+      8,
+      81,
+      1.2,
+      10
+     ],
+     [
+      8,
+      12,
+      69,
+      8.7,
+      17
+     ],
+     [
+      12,
+      16,
+      78,
+      41.0,
+      14
+     ],
+     [
+      16,
+      20,
+      76,
+      80.3,
+      15
+     ],
+     [
+      20,
+      25,
+      68,
+      94.1,
+      29
+     ]
+    ],
+    "total_rows": 6
+   },
+   "chart": {
+    "type": "bar",
+    "x": {
+     "label": "Lead before the stop (s)",
+     "values": [
+      "0 to 4",
+      "4 to 8",
+      "8 to 12",
+      "12 to 16",
+      "16 to 20",
+      "20 to 25"
+     ]
+    },
+    "series": [
+     {
+      "name": "Still ahead at the restart",
+      "values": [
+       1.6,
+       1.2,
+       8.7,
+       41.0,
+       80.3,
+       94.1
+      ],
+      "low": [
+       0.0,
+       0.0,
+       3.125,
+       25.974,
+       69.409,
+       87.719
+      ],
+      "high": [
+       3.704,
+       3.775,
+       15.876,
+       54.93,
+       89.61,
+       98.571
+      ]
+     }
+    ],
+    "y_label": "Still ahead (%)",
+    "note": "Ranges are 90%, from resampling whole races."
+   },
+   "takeaway": "A car needed a lead of about 15 s to stop and stay ahead. Hamilton had 11.9 s."
+  },
+  {
+   "id": "decision",
+   "title": "The decision",
+   "question": "Should Hamilton have pitted?",
+   "body": [
+    "Now the pieces come together: tyre wear, restart odds, safety car lengths and the risk of losing the lead. Hamilton had to choose first, so for each choice I assume Verstappen then picks the reply that suits him best. The code is in boxbox/decision.py, and Abu Dhabi's own ending is kept out of the evidence.",
+    "If Hamilton stays out, the model gives him a 73% chance of finishing ahead (90% range 55% to 87%). If he stops, 74% (65% to 83%). The gap is 1.5 percentage points in favour of stopping. I refitted everything 200 times on resampled races, and stopping came out ahead in 56% of them. In short: close to a coin flip.",
+    "The two choices are bets on different safety car lengths. If it leaves after 1 lap, stopping gives 88% and staying out 51%. If the race ends behind it, staying out gives 100% and stopping 43%. Nobody on the pit wall knew which it would be.",
+    "In the real race the safety car stayed 5 laps and left one lap of racing. Hamilton had stayed out and Verstappen had stopped. For that exact case the model gives Hamilton 77% (59% to 89%). He was passed. An outcome with a chance of about 23% is not rare, so one result cannot show whether the choice was right."
+   ],
+   "table": {
+    "columns": [
+     "choice",
+     "chance_of_finishing_ahead_pct",
+     "low",
+     "high"
+    ],
+    "rows": [
+     [
+      "Stay out",
+      73.0,
+      54.6,
+      87.1
+     ],
+     [
+      "Stop for tyres",
+      74.4,
+      64.8,
+      82.6
+     ],
+     [
+      "Stop minus stay (points)",
+      1.5,
+      -21.0,
+      25.8
+     ]
+    ],
+    "total_rows": 3
+   },
+   "chart": {
+    "type": "line",
+    "x": {
+     "label": "Laps behind the safety car",
+     "values": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "series": [
+     {
+      "name": "Stay out",
+      "values": [
+       51.097,
+       55.479,
+       61.19,
+       67.9,
+       76.605,
+       100.0
+      ]
+     },
+     {
+      "name": "Stop for tyres",
+      "values": [
+       88.412,
+       86.96,
+       84.73,
+       81.556,
+       76.12,
+       42.592
+      ]
+     }
+    ],
+    "y_label": "Hamilton finishes ahead (%)",
+    "note": "Verstappen always picks his better reply. At 6 laps the race ends behind the safety car. The real one lasted 5."
+   },
+   "takeaway": "The model gives Hamilton 73% if he stays out and 74% if he stops: close to a coin flip."
+  },
+  {
+   "id": "what-if",
+   "title": "What would change the answer",
+   "question": "Which inputs matter most, and where could the model be wrong?",
+   "body": [
+    "I changed one input at a time. If the two cars had been equally fast, Hamilton's chance falls to 50% if he stays out and 61% if he stops. He was faster that day before the safety car, by 0.54% a lap, and staying out depends on it. Stopping depends on the lead: 96% if he was sure to keep it, 56% if he was sure to lose it.",
+    "Then I looked for mistakes in the main model and found 3. First, it treats safety cars cut short by a red flag as if racing had resumed, and skips those still out at the finish, so it expects too many short ones. Second, it includes pairs in which the car behind had just been in the pits, and without them Hamilton's chance of keeping the lead after a stop falls from 43% to 21%. Third, it judges car speed partly on laps after the restart, and without them it is harder to hold off a rival on fresh tyres.",
+    "With all 3 corrections, Hamilton's chance is 69% if he stays out and 58% if he stops, 11.2 percentage points in favour of staying out. The rough 90% range for stop minus stay runs from -33 to +19 points, and stopping is better in 26% of 100 resampled versions. The headline figures and the simulator on this site still use the main model."
+   ],
+   "table": {
+    "columns": [
+     "change",
+     "stay_out_pct",
+     "stop_pct",
+     "stop_minus_stay"
+    ],
+    "rows": [
+     [
+      "Our best estimate",
+      73.0,
+      74.4,
+      1.5
+     ],
+     [
+      "If the two cars were equally fast",
+      50.4,
+      60.7,
+      10.3
+     ],
+     [
+      "If Hamilton surely kept the lead after stopping",
+      73.0,
+      96.1,
+      23.2
+     ],
+     [
+      "If Hamilton surely lost the lead by stopping",
+      73.0,
+      56.1,
+      -16.9
+     ],
+     [
+      "If racing was sure to resume with 3 laps left",
+      61.2,
+      84.7,
+      23.5
+     ],
+     [
+      "If racing was sure to resume with 1 lap left",
+      76.6,
+      76.1,
+      -0.5
+     ],
+     [
+      "If the race was sure to end behind the safety car",
+      100.0,
+      42.6,
+      -57.4
+     ],
+     [
+      "Safety cars: red flags left out, finishes counted",
+      76.8,
+      70.9,
+      -5.9
+     ],
+     [
+      "Lead: rivals that had just stopped left out",
+      72.9,
+      65.3,
+      -7.6
+     ],
+     [
+      "Pace: only laps before each restart",
+      64.3,
+      72.4,
+      8.1
+     ],
+     [
+      "All 3 corrections together",
+      69.1,
+      57.9,
+      -11.2
+     ]
+    ],
+    "total_rows": 11
+   },
+   "chart": {
+    "type": "bar",
+    "x": {
+     "label": "Change",
+     "values": [
+      "Our best estimate",
+      "If the two cars were equally fast",
+      "If Hamilton surely kept the lead after stopping",
+      "If Hamilton surely lost the lead by stopping",
+      "If racing was sure to resume with 3 laps left",
+      "If racing was sure to resume with 1 lap left",
+      "If the race was sure to end behind the safety car",
+      "Safety cars: red flags left out, finishes counted",
+      "Lead: rivals that had just stopped left out",
+      "Pace: only laps before each restart",
+      "All 3 corrections together"
+     ]
+    },
+    "series": [
+     {
+      "name": "Stay out",
+      "values": [
+       73.0,
+       50.4,
+       73.0,
+       73.0,
+       61.2,
+       76.6,
+       100.0,
+       76.8,
+       72.9,
+       64.3,
+       69.1
+      ]
+     },
+     {
+      "name": "Stop for tyres",
+      "values": [
+       74.4,
+       60.7,
+       96.1,
+       56.1,
+       84.7,
+       76.1,
+       42.6,
+       70.9,
+       65.3,
+       72.4,
+       57.9
+      ]
+     }
+    ],
+    "y_label": "Hamilton finishes ahead (%)",
+    "note": "Each row changes only the input named. The first row is the main model."
+   },
+   "takeaway": "With all 3 corrections, the answer becomes a lean towards staying out, though not a certain one: 69% against 58%."
+  },
+  {
+   "id": "limits",
+   "title": "Limits and next steps",
+   "question": "What does this leave out, and what would I do next?",
+   "body": [
+    "The model treats every place alike, but leaders are harder to pass: the car behind got by on the first lap in 7% of 59 restarts at the front and 14% further back. It uses one pit cost for all tracks. With a lead of 6 to 18 s, cars kept their place in 46% of pairs at cheap circuits and 14% at expensive ones, and Yas Marina is on the expensive side.",
+    "It does not know about traffic, team-mates, radio calls or the state of a car. It also ignores the order in which slower, lapped cars were let through before the restart in Abu Dhabi, which is still argued about. Timing data shows what happened, not what the teams knew or intended.",
+    "Next, I would build the corrections into the main model and refit it; give each circuit its own pit cost; add the seasons before 2021 to get more late safety cars; and run the model on every other late safety car and see how often its choice would have paid off."
+   ],
+   "takeaway": "The model covers tyres, pace and timing, and leaves out traffic, team tactics and what the teams knew at the time."
+  }
+ ]
+}

@@ -9,7 +9,7 @@ export interface Lap {
   checkpoints: { label: string; s: number; gap: number; source: "official" | "position" }[];
 }
 export interface Range { estimate: number; low: number; high: number }
-export interface Curve { mid: number[]; low: number[]; high: number[]; laps_seen: number }
+export interface Curve { mid: number[]; low: number[]; high: number[]; laps_seen: number; last_age: number }
 export interface Model {
   meta: { races: number; laps: number; first_year: number; last_year: number; pit_stops: number; refits: number };
   answer: {
