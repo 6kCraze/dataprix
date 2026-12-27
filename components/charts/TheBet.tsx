@@ -5,16 +5,16 @@ import { AXIS, Figure, GRID, Key, line, pct, scale, Tip, useWidth } from "./base
 
 /** Both calls against how much racing was left: the lines cross, which is the whole argument. */
 export function TheBet({ model, className }: { model: Model; className?: string }) {
-  const [ref, w] = useWidth<HTMLDivElement>(), [hot, setHot] = useState<number | null>(null), H = 320, t = model.answer.table;
+  const [ref, w] = useWidth<HTMLDivElement>(), [hot, setHot] = useState<number | null>(null), H = w > 520 ? 470 : 320, t = model.answer.table;
   const reply = (c: "stay" | "pit") => (t[`${c}_ver_pits`].estimate <= t[`${c}_ver_stays`].estimate ? `${c}_ver_pits` : `${c}_ver_stays`) as "stay_ver_pits";
   const rows = [...model.answer.by_safety_car_length].sort((a, b) => a.racing_laps - b.racing_laps).map((r) => ({ laps: r.racing_laps, stay: r[reply("stay")], pit: r[reply("pit")] }));
-  const x = scale(0, 5, 52, Math.max(80, w - 74)), y = scale(0.3, 1, H - 48, 14), last = rows[rows.length - 1];
+  const x = scale(0, 5, 52, Math.max(80, w - 74)), y = scale(0.1, 1, H - 48, 14), last = rows[rows.length - 1];
   return (
-    <Figure className={className} title="It was a bet on the safety car" note="Hamilton's chance of finishing ahead, by how many laps of racing were left when the safety car went in. Nobody knew that number when he had to choose. It turned out to be one."
+    <Figure className={className} title="It was a bet on the safety car" note="Hamilton's chance of finishing ahead, by how many laps of racing were left when the safety car went in. Nobody knew that number when he had to choose. It turned out to be one, close to where the lines cross."
       table={{ columns: ["Racing laps left", "Stay out", "Pit"], rows: rows.map((r) => [r.laps, pct(r.stay), pct(r.pit)]) }}>
       <div ref={ref} className="relative touch-pan-y" onPointerMove={(e) => setHot(Math.max(0, Math.min(5, Math.round(x.invert(e.clientX - e.currentTarget.getBoundingClientRect().left)))))} onPointerLeave={() => setHot(null)}>
-        {w > 0 && <svg width={w} height={H} role="img" aria-label="Staying out is best if no racing is left, pitting is best if several laps are left, and the two are equal with one lap left">
-          {[0.4, 0.6, 0.8, 1].map((v) => <g key={v}><line x1={52} x2={w - 74} y1={y(v)} y2={y(v)} stroke={GRID} /><text {...AXIS} x={44} y={y(v) + 4} textAnchor="end">{pct(v)}</text></g>)}
+        {w > 0 && <svg width={w} height={H} role="img" aria-label="Staying out is best if one lap or none is left, pitting is best if two or more are left">
+          {[0.2, 0.4, 0.6, 0.8, 1].map((v) => <g key={v}><line x1={52} x2={w - 74} y1={y(v)} y2={y(v)} stroke={GRID} /><text {...AXIS} x={44} y={y(v) + 4} textAnchor="end">{pct(v)}</text></g>)}
           <rect x={x(1) - 17} y={14} width={34} height={H - 62} rx={6} fill="#fff" fillOpacity={0.055} />
           <text x={x(1)} y={H - 6} textAnchor="middle" fontSize={12.5} fontWeight={700} fill="#eef2f7">What happened</text>
           {rows.map((r) => <text key={r.laps} {...AXIS} x={x(r.laps)} y={H - 26} textAnchor="middle">{r.laps === 0 ? "None" : r.laps === 5 ? "5 laps" : r.laps}</text>)}

@@ -9,6 +9,7 @@ import { Built } from "@/components/sections/Built";
 import { Decision } from "@/components/sections/Decision";
 import { Duel } from "@/components/sections/Duel";
 import { Engineer, type Reply } from "@/components/sections/Engineer";
+import { Investigation } from "@/components/sections/Investigation";
 import { BlurFade } from "@/components/ui/blur-fade";
 import { Clock, useJson } from "@/lib/replay";
 import type { Lap, Model } from "@/lib/types";
@@ -22,7 +23,8 @@ export function Home({ model, examples, score }: { model: Model; examples: Reply
   return (
     <main>
       <Replay lap={lap} clock={clock} />
-      <section id="lap" className="wrap pt-24">
+      <Investigation model={model} />
+      <section id="lap" className="wrap pt-28">
         <div className="grid gap-x-12 gap-y-5 lg:grid-cols-[1fr_1fr]">
           <h2 className={H2}>The famous pass didn&rsquo;t settle it</h2>
           <div className="space-y-4 text-[17px] leading-relaxed text-soft">

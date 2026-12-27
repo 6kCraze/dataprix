@@ -30,7 +30,7 @@ export function Built({ model }: { model: Model }) {
       </div>
       <div className="mt-10 grid gap-x-10 gap-y-7 md:grid-cols-3">
         {[["The first version failed", "My first tyre model treated fuel as a trend over the race. On unseen races it did worse than guessing the average, because fuel and tyre age change together every lap. Comparing cars on the same lap fixed it."],
-          ["The race can't teach the answer", "Abu Dhabi 2021 is left out of the overtaking odds, the safety car lengths and the pit stop odds. Only its laps before the safety car are used, to judge how fast each car was."],
+          ["Then I tried to break it", "Checking the decision model turned up three mistakes, including one where it peeked at laps it was meant to predict. Fixing them moved the answer from a coin flip to a lean towards staying out. Abu Dhabi's own ending is kept out of the evidence."],
           ["What it can't tell you", "Telemetry shows what happened, not what a driver intended. Late safety cars are rare, so the ranges are wide. The replay keeps the cars side by side for clarity: the data has one line for both."]].map(([t, b]) => <div key={t}><h3 className="text-[17px] font-bold">{t}</h3><p className="mt-2 text-[15px] leading-relaxed text-soft">{b}</p></div>)}
       </div>
     </section>

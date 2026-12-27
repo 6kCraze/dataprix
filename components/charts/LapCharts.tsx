@@ -38,7 +38,7 @@ export function LapCharts({ lap, clock }: { lap: Lap; clock: Clock }) {
             <path d={paths.gap} fill="none" stroke="#eef2f7" strokeWidth={2} strokeLinejoin="round" />
             {official.map((c) => { const last = c.label === "Finish", first = c.label === "Start"; return (
               <g key={c.label}><circle cx={x(c.s)} cy={gapY(c.gap)} r={5.5} fill={Math.abs(c.gap) < LEVEL ? "#eef2f7" : c.gap > 0 ? "var(--color-ver)" : "var(--color-ham)"} stroke="#0e1218" strokeWidth={2} />
-                <text x={x(c.s) + (last ? -10 : first ? 8 : 0)} y={gapY(c.gap) + (c.gap < LEVEL ? 22 : -12)} textAnchor={last ? "end" : first ? "start" : "middle"} fontSize={13} fontWeight={700} fill="#eef2f7">{Math.abs(c.gap) < LEVEL ? "Level, 0.000 s" : `${Math.abs(c.gap).toFixed(3)} s`}</text></g>); })}
+                {!(small && c.label === "Sector 1") && <text x={x(c.s) + (last ? -10 : first ? 8 : 0)} y={gapY(c.gap) + (c.gap < LEVEL ? 22 : -12)} textAnchor={last ? "end" : first ? "start" : "middle"} fontSize={13} fontWeight={700} fill="#eef2f7">{Math.abs(c.gap) < LEVEL ? "Level, 0.000 s" : `${Math.abs(c.gap).toFixed(3)} s`}</text>}</g>); })}
             {cross(H1 - 12, top)}
           </svg>
           <p className="mt-3 mb-1 text-[15px] font-bold">Speed</p>

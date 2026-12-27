@@ -57,8 +57,9 @@ export function Replay({ lap, clock }: { lap: Lap | null; clock: Clock | null })
       <AnimatePresence>
         {!started && (
           <motion.div key="intro" exit={{ opacity: 0, y: -24, filter: "blur(8px)" }} transition={{ duration: 0.5 }} className="wrap flex h-full flex-col justify-end pb-14 md:justify-center md:pb-0">
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[68%] bg-[linear-gradient(0deg,#07090d_18%,rgb(7_9_13/0.88)_62%,transparent)] md:hidden" />
             <div className="pointer-events-none absolute inset-y-0 left-0 -z-10 hidden w-3/5 bg-[linear-gradient(90deg,rgb(7_9_13/0.86),rgb(7_9_13/0.5)_55%,transparent)] md:block" />
-            <h1 className="max-w-[11ch] text-[clamp(2.9rem,7.4vw,6.4rem)] leading-[0.94] font-extrabold">Should Hamilton have pitted?</h1>
+            <h1 className="max-w-[11ch] text-[clamp(2.7rem,6.9vw,6rem)] leading-[0.94] font-extrabold">Should Hamilton have pitted?</h1>
             <p className="mt-6 max-w-[52ch] text-[17px] leading-relaxed text-soft">
               Abu Dhabi, December 2021. Two drivers level on points, five laps left, and a safety car. Hamilton kept his old tyres. Verstappen stopped for new ones and took the title on the last lap. I used 137 races to work out whether Hamilton made the wrong call.
             </p>
@@ -112,7 +113,7 @@ function Hud({ lap, clock, view, setView }: { lap: Lap; clock: Clock; view: View
                 {[1, 2, 4].map((r) => <button key={r} onClick={() => clock.setRate(r)} aria-pressed={clock.rate === r} className={cn("h-8 rounded-md px-2.5 text-sm font-semibold text-soft", clock.rate === r && "bg-white/15 text-ink")}>{r}×</button>)}
               </div>
             </div>
-            <div className="mt-2 flex items-center justify-between gap-4">
+            <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
               <div className="-mx-1 flex min-w-0 gap-1 overflow-x-auto px-1 [scrollbar-width:none]">
                 {moments.map((m, i) => <button key={m.label} onClick={() => { clock.seek(m.t); clock.play(); }} className={cn("h-8 shrink-0 rounded-md px-2.5 text-[13px] font-medium whitespace-nowrap text-soft transition-colors hover:bg-white/10 hover:text-ink", i === now && "bg-white/10 text-ink")}>{m.label}</button>)}
               </div>

@@ -83,7 +83,7 @@ function Race({ lap, clock, path, view, intro, tags }: Props & { path: Path }) {
     const narrow = size.width < size.height;
     const follow = () => {
       const b = at[back];
-      pos.copy(b.p).addScaledVector(b.d, -9.5).addScaledVector(b.n, -LANE[back] * 0.55).setY(2.9);
+      pos.copy(b.p).addScaledVector(b.d, narrow ? -13 : -9.5).addScaledVector(b.n, -LANE[back] * (narrow ? 0.95 : 0.55)).setY(narrow ? 3.8 : 2.9);
       look.copy(b.p).lerp(at[lead].p, Math.min(0.5, 10 / (apart + 1))).setY(0.9); fov = narrow ? 58 : 46; glide = 9;
     };
     const side = () => {
@@ -93,7 +93,7 @@ function Race({ lap, clock, path, view, intro, tags }: Props & { path: Path }) {
     if (intro) {
       const a = along(path, -9.5, L), w = Math.sin(st.age * 0.12) * 0.5;
       pos.copy(a.p).addScaledVector(a.d, 13.5 + w * 2).addScaledVector(a.n, -8.6 + w * 3).setY(1.9 + w * 0.5);
-      look.copy(a.p).addScaledVector(a.d, 1.5).addScaledVector(a.n, narrow ? 0 : -3.1).setY(narrow ? 2.6 : 1.45); fov = narrow ? 58 : 37; shot = "intro"; glide = 2.5;
+      look.copy(a.p).addScaledVector(a.d, 1.5).addScaledVector(a.n, narrow ? 0 : -3.1).setY(narrow ? -2.2 : 1.45); fov = narrow ? 60 : 37; shot = "intro"; glide = 2.5;
     } else if (view === "map") {
       const h = narrow ? 2350 : 1500;
       if (narrow) { pos.set(0, h, h * 0.25); look.set(0, 0, 120); } else { pos.set(h * 0.42 + 130, h, 20); look.set(130, 0, 20); }

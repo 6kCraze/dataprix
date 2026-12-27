@@ -49,14 +49,14 @@ export function FreshTyres({ model, className }: { model: Model; className?: str
 
 export function KeptPlace({ model, className }: { model: Model; className?: string }) {
   const rows = model.kept_place.groups.map((g) => ({ label: `${g.gap.replace(" s", "")} seconds ahead`, value: g.kept, n: g.n, mark: g.gap === "8 to 12 s" }));
-  return <Figure className={className} title="Stopping would probably have cost him the lead" note={`A car stops under the safety car, the one behind doesn't. How often is the first still ahead at the restart? Hamilton led by ${model.setup.lead.toFixed(1)} s.`}
+  return <Figure className={className} title="Stopping would very likely have cost him the lead" note={`A car stops under the safety car, the one behind doesn't. How often is the first still ahead at the restart? Hamilton led by ${model.setup.lead.toFixed(1)} s, right at the edge of two groups. A curve fitted through all of them gives him ${pct(model.answer.table.keep.estimate)}.`}
     table={{ columns: ["Lead before stopping", "Kept the place", "Cases"], rows: model.kept_place.groups.map((g) => [g.gap, pct(g.kept), g.n]) }}><Bars rows={rows} unit="cases" /></Figure>;
 }
 
 export function Calibration({ model, className }: { model: Model; className?: string }) {
   const [ref, w] = useWidth<HTMLDivElement>(), [hot, setHot] = useState<number | null>(null), c = model.restarts.calibration, H = 270, max = 0.6;
   const x = scale(0, max, 44, Math.max(60, w - 16)), y = scale(0, max, H - 40, 12);
-  return <Figure className={className} title="When it says 20%, it happens about 20% of the time" note={`The overtaking model's odds against what really happened, scored only on races it had never seen. On the diagonal is perfect.`}
+  return <Figure className={className} title="The overtaking odds roughly hold up" note={`What the model said against what really happened, scored only on races it had never seen. On the dashed line is perfect. One group in five is about five points off.`}
     table={{ columns: ["Model said", "Really happened", "Cases"], rows: c.map((r) => [pct(r.predicted), pct(r.actual), r.n]) }}>
     <div ref={ref} className="relative">{w > 0 && <svg width={w} height={H} role="img" aria-label="Predicted against actual overtaking rates, close to the diagonal">
       {[0, 0.2, 0.4, 0.6].map((t) => <g key={t}><line x1={44} x2={w - 16} y1={y(t)} y2={y(t)} stroke={GRID} /><text {...AXIS} x={36} y={y(t) + 4} textAnchor="end">{pct(t)}</text><text {...AXIS} x={x(t)} y={H - 22} textAnchor="middle">{pct(t)}</text></g>)}
