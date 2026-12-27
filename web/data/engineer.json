@@ -1,0 +1,113 @@
+{
+ "made_on": "2026-12-26",
+ "evaluation": {
+  "right": 26,
+  "asked": 42,
+  "by_level": {
+   "easy": {
+    "right": 7,
+    "asked": 12
+   },
+   "medium": {
+    "right": 9,
+    "asked": 13
+   },
+   "hard": {
+    "right": 2,
+    "asked": 9
+   },
+   "unanswerable": {
+    "right": 8,
+    "asked": 8
+   }
+  }
+ },
+ "examples": [
+  {
+   "question": "Who won the 2021 Abu Dhabi Grand Prix? Give the driver code.",
+   "answer": "The winner of the 2021 Abu Dhabi Grand Prix was the driver with the code VER.",
+   "status": "answered",
+   "sql": "SELECT d.driver\nFROM races r\nJOIN drivers d ON r.race_id = d.race_id\nJOIN results res ON r.race_id = res.race_id AND d.driver = res.driver\nWHERE r.year = 2021 \n  AND r.event = 'Abu Dhabi Grand Prix'\n  AND res.position = 1;",
+   "columns": [
+    "driver"
+   ],
+   "rows": [
+    [
+     "VER"
+    ]
+   ],
+   "truncated": false
+  },
+  {
+   "question": "How long do soft tyres last on average, in laps?",
+   "answer": "On average, soft tyres last for about 14 laps.",
+   "status": "answered",
+   "sql": "SELECT AVG(lap_end - lap_start + 1) AS avg_soft_tyre_laps\nFROM stints\nWHERE compound = 'SOFT';",
+   "columns": [
+    "avg_soft_tyre_laps"
+   ],
+   "rows": [
+    [
+     14.215827338129497
+    ]
+   ],
+   "truncated": false
+  },
+  {
+   "question": "How many seconds does a green-flag pit stop usually cost? Use the median.",
+   "answer": "The median cost for a green-flag pit stop is 23 seconds.",
+   "status": "answered",
+   "sql": "SELECT MEDIAN(pit_loss) AS median_green_pit_stop_cost_seconds FROM pit_stops WHERE status = 'GREEN';",
+   "columns": [
+    "median_green_pit_stop_cost_seconds"
+   ],
+   "rows": [
+    [
+     22.525000000000006
+    ]
+   ],
+   "truncated": false
+  },
+  {
+   "question": "At safety-car restarts, what percentage of the time was the car behind in front after one lap?",
+   "answer": "The car was behind in front after one lap 13% of the time at safety-car restarts.",
+   "status": "answered",
+   "sql": "SELECT CAST(SUM(CASE WHEN passed THEN 1 ELSE 0 END) AS DOUBLE) / COUNT(*) * 100 AS percentage_behind_in_front_after_one_lap FROM restarts;",
+   "columns": [
+    "percentage_behind_in_front_after_one_lap"
+   ],
+   "rows": [
+    [
+     12.809564474807855
+    ]
+   ],
+   "truncated": false
+  },
+  {
+   "question": "Which driver won the most races in 2023, and how many?",
+   "answer": "Max Verstappen won the most races in 2023 with 19 wins.",
+   "status": "answered",
+   "sql": "SELECT d.full_name AS driver, COUNT(res.driver) AS wins\nFROM races r\nJOIN results res ON r.race_id = res.race_id\nJOIN drivers d ON r.race_id = d.race_id AND res.driver = d.driver\nWHERE r.year = 2023 AND res.position = 1\nGROUP BY d.full_name\nORDER BY wins DESC\nLIMIT 1;",
+   "columns": [
+    "driver",
+    "wins"
+   ],
+   "rows": [
+    [
+     "Max VERSTAPPEN",
+     19
+    ]
+   ],
+   "truncated": false
+  },
+  {
+   "question": "What tyre pressures did Verstappen run in Abu Dhabi in 2021?",
+   "answer": "The race data here cannot answer that. It covers laps, tyres, pit stops, safety cars and results.",
+   "status": "cannot_answer",
+   "sql": null,
+   "columns": [],
+   "rows": [],
+   "truncated": false
+  }
+ ]
+}

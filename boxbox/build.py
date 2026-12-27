@@ -18,6 +18,7 @@ from .fetch import RAW
 DB = RAW.parent / "boxbox.duckdb"
 DRY = ("SOFT", "MEDIUM", "HARD")
 FOLLOW_LAPS = 5  # how many laps after a restart we keep watching each pair
+LONGEST_STOP = 90  # s: anything longer is a repair or a retirement, not a tyre stop
 RACING_GAP = 3.0  # s: further back than this at a restart and a car is not in the queue
 
 
@@ -198,6 +199,8 @@ def pit_loss(laps):
                 near = normal[(normal.index >= n - 6) & (normal.index <= n + 7)]
                 if len(near) >= 4:
                     loss = g.at[n, "lap_time"] + g.at[n + 1, "lap_time"] - 2 * near.median()
+                    if loss > LONGEST_STOP:
+                        loss = np.nan
             rows.append((driver, int(n), loss, g.at[n, "status"]))
     return pd.DataFrame(rows, columns=["driver", "lap", "pit_loss", "status"])
 

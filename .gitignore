@@ -5,3 +5,7 @@ __pycache__/
 .DS_Store
 .pytest_cache/
 .env*
+node_modules/
+.next/
+*.tsbuildinfo
+next-env.d.ts
