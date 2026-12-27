@@ -1,10 +1,10 @@
-"""Checks on the last lap. They read public/data/lap58.json, so run boxbox.lap58 first."""
+"""Checks on the last lap. They read public/data/lap58.json, so run dataprix.lap58 first."""
 import json
 
 import numpy as np
 import pytest
 
-from boxbox.lap58 import OUT, closed_line, project
+from dataprix.lap58 import OUT, closed_line, project
 
 # How far apart the position gap and the official gap may be, in metres.
 # This is the worst single-car error at a timing line over the other 91 clean laps

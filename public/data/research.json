@@ -787,7 +787,7 @@
    "question": "How much is a fresh tyre really worth?",
    "body": [
     "My first model gave fuel its own trend over the race and gave tyres what was left. It failed. On 43 races, all I had loaded at the time, its error on races it had not seen was 0.88 (in % of a lap). Simply guessing the average gain from a stop gave 0.63. The cause is that fuel load and tyre age both change by exactly one step every lap, so the model could not tell which one was slowing the car.",
-    "The fix was to stop modelling fuel. I compare cars with each other on the same lap of the same race. Fuel, weather and track are then nearly the same for everyone and cancel out. What is left is the car and driver, and the tyre. The code is in boxbox/tyres.py.",
+    "The fix was to stop modelling fuel. I compare cars with each other on the same lap of the same race. Fuel, weather and track are then nearly the same for everyone and cancel out. What is left is the car and driver, and the tyre. The code is in dataprix/tyres.py.",
     "Now the wear is visible. At the end in Abu Dhabi, Hamilton's hard tyres were 45 laps old and Verstappen's softs 8. The model puts that difference at 1.5% of a lap, about 1.4 s (90% range 1.2 to 1.5). One caution: only 8% of soft-tyre laps are on tyres older than 25 laps, so the right end of the soft line is weak."
    ],
    "table": {
@@ -1863,7 +1863,7 @@
    "title": "The decision",
    "question": "Should Hamilton have pitted?",
    "body": [
-    "Now the pieces come together: tyre wear, restart odds, safety car lengths and the risk of losing the lead. Hamilton had to choose first, so for each choice I assume Verstappen then picks the reply that suits him best. The code is in boxbox/decision.py, and Abu Dhabi's own ending is kept out of the evidence.",
+    "Now the pieces come together: tyre wear, restart odds, safety car lengths and the risk of losing the lead. Hamilton had to choose first, so for each choice I assume Verstappen then picks the reply that suits him best. The code is in dataprix/decision.py, and Abu Dhabi's own ending is kept out of the evidence.",
     "If Hamilton stays out, the model gives him a 69% chance of finishing ahead (90% range 46% to 88%). If he stops, 59% (48% to 69%). The gap is 10.0 percentage points in favour of staying out. I refitted everything 200 times on resampled races, and stopping came out ahead in 29% of them. In short: a lean towards staying out, though not a certain one.",
     "The two choices are bets on different safety car lengths. If it leaves after 1 lap, stopping gives 82% and staying out 39%. If the race ends behind it, staying out gives 100% and stopping 21%. Nobody on the pit wall knew which it would be.",
     "In the real race the safety car stayed 5 laps and left one lap of racing. Hamilton had stayed out and Verstappen had stopped. For that exact case the model gives Hamilton 68% (43% to 88%). He was passed. An outcome with a chance of about 32% is not rare, so one result cannot show whether the choice was right."

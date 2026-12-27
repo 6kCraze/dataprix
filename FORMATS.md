@@ -2,7 +2,7 @@
 
 Main question: **Should Hamilton have pitted?** (Abu Dhabi 2021, safety car on lap 53 of 58.)
 
-## Database: `data/boxbox.duckdb`
+## Database: `data/dataprix.duckdb`
 Times are seconds. `race_id` is `YYYY-RR`, e.g. `2021-22`. `driver` is the three-letter code.
 
 | Table | Columns |
@@ -24,11 +24,11 @@ Times are seconds. `race_id` is `YYYY-RR`, e.g. `2021-22`. `driver` is the three
 ## Files the website reads: `public/data/`
 | File | Made by | Holds |
 |---|---|---|
-| lap58.json | boxbox/lap58.py | replay, speed traces, gap, checkpoints, corners, position error |
-| model.json | boxbox/export.py | tyre curves, restart odds, simulator grid, headline answer |
-| engineer.json | boxbox/engineer | saved example questions and answers |
-| research.json | boxbox/research.py | the research write-up: sections with text, SQL, results and charts |
-| explore/index.json, explore/<race_id>.json | boxbox/explore.py | the race explorer |
+| lap58.json | dataprix/lap58.py | replay, speed traces, gap, checkpoints, corners, position error |
+| model.json | dataprix/export.py | tyre curves, restart odds, simulator grid, headline answer |
+| engineer.json | dataprix/engineer | saved example questions and answers |
+| research.json | dataprix/research.py | the research write-up: sections with text, SQL, results and charts |
+| explore/index.json, explore/<race_id>.json | dataprix/explore.py | the race explorer |
 
 ### lap58.json
 ```

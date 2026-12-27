@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 
 export interface Reply { question: string; answer: string; status?: string; sql?: string | null; columns?: string[]; rows?: unknown[][]; live?: boolean }
 type Connected = Link & { models: string[] };
-const STORE = "boxbox-key"; // kept for this tab only: gone when the tab closes
+const STORE = "dataprix-key"; // kept for this tab only: gone when the tab closes
 
 /** Saved answers for everyone, and live answers for visitors who bring their own key. */
 export function Engineer({ examples, score }: { examples: Reply[]; score: { right: number; asked: number } }) {

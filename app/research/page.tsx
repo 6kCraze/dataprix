@@ -3,7 +3,7 @@ import { Contents } from "@/components/research/Contents";
 import { Section, type Part } from "@/components/research/Section";
 import research from "@/public/data/research.json";
 
-export const metadata: Metadata = { title: "The research | BoxBox", description: research.summary };
+export const metadata: Metadata = { title: "The research | DataPrix", description: research.summary };
 
 export default function Page() {
   const parts = research.sections as unknown as Part[], queries = parts.filter((p) => p.sql).length;

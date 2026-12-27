@@ -4,7 +4,7 @@ FastF1 (2021-22) and OpenF1 (2023-26) describe the same things differently, so e
 gets a small reader that returns the same two tables: laps and neutral periods
 (safety car, virtual safety car, red flag). Everything after that is shared.
 
-Run:  python -m boxbox.build
+Run:  python -m dataprix.build
 """
 import json
 import sys
@@ -15,7 +15,7 @@ import pandas as pd
 
 from .fetch import RAW
 
-DB = RAW.parent / "boxbox.duckdb"
+DB = RAW.parent / "dataprix.duckdb"
 DRY = ("SOFT", "MEDIUM", "HARD")
 FOLLOW_LAPS = 5  # how many laps after a restart we keep watching each pair
 LONGEST_STOP = 90  # s: anything longer is a repair or a retirement, not a tyre stop

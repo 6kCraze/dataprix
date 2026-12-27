@@ -5,7 +5,7 @@ in from a query or a model result, so the words cannot drift away from the data.
 figures come from model.json. The only typed results are FIRST_MODEL, from a model that no longer
 exists. Text that describes a finding is chosen by the finding, so it stays true after a rebuild.
 
-Run:  python -m boxbox.export, then  python -m boxbox.research        (about half a minute, one core)
+Run:  python -m dataprix.export, then  python -m dataprix.research        (about half a minute, one core)
 """
 import json
 import os
@@ -423,7 +423,7 @@ def tyre_section(con, c):
          f"had not seen was {FIRST_MODEL['model']} (in % of a lap). Simply guessing the average gain from a stop gave {FIRST_MODEL['average']}. The cause is that fuel load and tyre age both change by exactly one step every lap, so "
          "the model could not tell which one was slowing the car.",
          "The fix was to stop modelling fuel. I compare cars with each other on the same lap of the same race. Fuel, weather and track are then nearly the same for everyone and cancel out. "
-         "What is left is the car and driver, and the tyre. The code is in boxbox/tyres.py.",
+         "What is left is the car and driver, and the tyre. The code is in dataprix/tyres.py.",
          f"Now the wear is visible. At the end in Abu Dhabi, Hamilton's hard tyres were {old} laps old and Verstappen's softs {new}. The model puts that difference at {edge:.1f}% of a lap, about {edge * lap / 100:.1f} s (90% range {low:.1f} to {high:.1f}). "
          f"One caution: only {pct(rare)} of soft-tyre laps are on tyres older than 25 laps, so the right end of the soft line is weak."],
         f"Compared fairly, the tyres in Abu Dhabi were worth about {edge * lap / 100:.1f} s a lap to Verstappen.",
@@ -561,7 +561,7 @@ def decision_section(con, c):
     return section(
         "decision", "The decision", "Should Hamilton have pitted?",
         [f"Now the pieces come together: tyre wear, restart odds, safety car lengths and the risk of losing the lead. Hamilton had to choose first, so for each choice I assume Verstappen then picks the reply that suits him best. "
-         "The code is in boxbox/decision.py, and Abu Dhabi's own ending is kept out of the evidence.",
+         "The code is in dataprix/decision.py, and Abu Dhabi's own ending is kept out of the evidence.",
          f"If Hamilton stays out, the model gives him a {pct(stay['estimate'])} chance of finishing ahead (90% range {span(stay)}). If he stops, {pct(pit['estimate'])} ({span(pit)}). The gap is {points(diff['estimate'])} in favour of {ahead}. "
          f"I refitted everything {meta['refits']} times on resampled races, and stopping came out ahead in {pct(a['pit_better_share'])} of them. In short: {words}.",
          f"The two choices are bets on different safety car lengths. If it leaves after {best_pit[0]} {'lap' if best_pit[0] == 1 else 'laps'}, stopping gives {pct(best_pit[3])} and staying out {pct(best_pit[2])}. If the race ends behind it, "

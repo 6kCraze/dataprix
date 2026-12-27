@@ -7,8 +7,8 @@ import pandas as pd
 import numpy as np
 import pytest
 
-from boxbox import explore, research
-from boxbox.build import DB, LONGEST_STOP
+from dataprix import explore, research
+from dataprix.build import DB, LONGEST_STOP
 
 STORY = json.loads((research.DATA / "research.json").read_text())
 MODEL = json.loads((research.DATA / "model.json").read_text())
@@ -194,7 +194,7 @@ def test_names_and_colours_are_tidy():
 # ---------- the notebook ----------
 
 def test_notebook_is_executed_and_up_to_date():
-    path = research.DATA.parent.parent / "notebooks" / "boxbox.ipynb"
+    path = research.DATA.parent.parent / "notebooks" / "dataprix.ipynb"
     assert path.stat().st_size < 3_000_000
     raw = path.read_text()
     assert "/Users/" not in raw and "Traceback" not in raw

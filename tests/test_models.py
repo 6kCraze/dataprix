@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from boxbox import decision, restarts, tyres
+from dataprix import decision, restarts, tyres
 
 
 def fake_season(races=12, cars=14, laps=50, seed=0):

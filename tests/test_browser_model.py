@@ -5,8 +5,8 @@ import subprocess
 
 import pytest
 
-from boxbox import restarts, tyres
-from boxbox.export import OUT
+from dataprix import restarts, tyres
+from dataprix.export import OUT
 
 ROOT = OUT.parent.parent.parent
 pytestmark = pytest.mark.skipif(not OUT.exists() or not shutil.which("node"), reason="needs model.json and node")

@@ -1,8 +1,8 @@
 """Mark the model's exam by comparing answers, not SQL text.
 
-python -m boxbox.engineer.evaluate --check      run only the reference SQL
-python -m boxbox.engineer.evaluate              sit the exam with the model in the settings (see models.py)
-python -m boxbox.engineer.evaluate --publish    also write public/data/engineer.json (real database only)
+python -m dataprix.engineer.evaluate --check      run only the reference SQL
+python -m dataprix.engineer.evaluate              sit the exam with the model in the settings (see models.py)
+python -m dataprix.engineer.evaluate --publish    also write public/data/engineer.json (real database only)
 
 A question counts as right if every reference column has a matching column in the model's result and the rows agree in
 any order. Extra columns are fine, and so are rounding and a driver's full name in place of the code. For unanswerable questions the model must decline or find
@@ -21,7 +21,7 @@ from .models import ModelError, from_settings
 from .questions import QUESTIONS, SHOWCASE
 
 ROOT = Path(__file__).resolve().parents[2]
-REAL_DB = ROOT / "data" / "boxbox.duckdb"
+REAL_DB = ROOT / "data" / "dataprix.duckdb"
 OUT = ROOT / "public" / "data" / "engineer.json"
 
 

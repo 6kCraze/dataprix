@@ -22,10 +22,10 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from boxbox.engineer import evaluate, guard, models  # noqa: E402
-from boxbox.engineer.ask import MAX_QUESTION, ask, build_prompt, clean, grounded  # noqa: E402
-from boxbox.engineer.questions import QUESTIONS, SHOWCASE  # noqa: E402
-from boxbox.engineer.schema import TABLES  # noqa: E402
+from dataprix.engineer import evaluate, guard, models  # noqa: E402
+from dataprix.engineer.ask import MAX_QUESTION, ask, build_prompt, clean, grounded  # noqa: E402
+from dataprix.engineer.questions import QUESTIONS, SHOWCASE  # noqa: E402
+from dataprix.engineer.schema import TABLES  # noqa: E402
 
 TYPES = {
     "races": "text,int,int,text,text,text,date,text,int,boolean",

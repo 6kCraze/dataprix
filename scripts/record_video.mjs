@@ -2,7 +2,7 @@
 // Time in the page is driven by hand, one frame at a time, so motion is smooth however slow the capture is.
 //
 //   npm run build && npm start            in one terminal
-//   node scripts/record_video.mjs         in another; writes out/boxbox.mp4 (needs Chrome and ffmpeg)
+//   node scripts/record_video.mjs         in another; writes out/dataprix.mp4 (needs Chrome and ffmpeg)
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import puppeteer from "puppeteer-core";
@@ -60,7 +60,7 @@ function helpers(style, scene) {
   if (scene.end) add(`<div id="end"><p style="font:500 27px/1.3 inherit;font-size:27px;color:#a7b3c4;margin:0">Should Hamilton have pitted?</p><p style="font-size:98px;line-height:1;font-weight:800;font-stretch:115%;letter-spacing:-.03em;margin:14px 0 40px">Probably not.</p>
     ${[["Stay out", 69, "#14a89a"], ["Stop for tyres", 59, "#c3cede"]].map(([n, v, c]) => `<div style="margin-bottom:26px"><div style="display:flex;justify-content:space-between;font-size:27px;font-weight:700"><span>${n}</span><span data-n="${v}">0%</span></div><div style="height:16px;margin-top:10px;border-radius:4px;background:rgb(255 255 255/.08)"><div data-w="${v}" style="height:100%;width:0;border-radius:4px;background:${c}"></div></div></div>`).join("")}
     <p style="font-size:27px;line-height:1.4;color:#a7b3c4;margin:8px 0 60px">Hamilton's chance of finishing ahead. The ranges are wide, so nobody could be sure.</p>
-    <div style="display:flex;align-items:center;gap:16px;font-size:36px;font-weight:800;font-stretch:115%"><svg viewBox="0 0 28 28" width="46"><rect x="1.5" y="1.5" width="17" height="17" rx="4" fill="none" stroke="#35d6c6" stroke-width="3"/><rect x="9.5" y="9.5" width="17" height="17" rx="4" fill="#ff9a3d"/></svg>BoxBox</div></div>`);
+    <div style="display:flex;align-items:center;gap:16px;font-size:36px;font-weight:800;font-stretch:115%"><svg viewBox="0 0 28 28" width="46"><path d="M3 19.4h3.8a1.8 1.8 0 0 1 1.8 1.8v3.8a1.8 1.8 0 0 1-1.8 1.8h-3.8a1.8 1.8 0 0 1-1.8-1.8v-3.8a1.8 1.8 0 0 1 1.8-1.8z M12.1 10.3h3.8a1.8 1.8 0 0 1 1.8 1.8v3.8a1.8 1.8 0 0 1-1.8 1.8h-3.8a1.8 1.8 0 0 1-1.8-1.8v-3.8a1.8 1.8 0 0 1 1.8-1.8z M21.2 19.4h3.8a1.8 1.8 0 0 1 1.8 1.8v3.8a1.8 1.8 0 0 1-1.8 1.8h-3.8a1.8 1.8 0 0 1-1.8-1.8v-3.8a1.8 1.8 0 0 1 1.8-1.8z M21.2 1.2h3.8a1.8 1.8 0 0 1 1.8 1.8v3.8a1.8 1.8 0 0 1-1.8 1.8h-3.8a1.8 1.8 0 0 1-1.8-1.8v-3.8a1.8 1.8 0 0 1 1.8-1.8z" fill="#35d6c6" /><path d="M12.1 19.4h3.8a1.8 1.8 0 0 1 1.8 1.8v3.8a1.8 1.8 0 0 1-1.8 1.8h-3.8a1.8 1.8 0 0 1-1.8-1.8v-3.8a1.8 1.8 0 0 1 1.8-1.8z M21.2 10.3h3.8a1.8 1.8 0 0 1 1.8 1.8v3.8a1.8 1.8 0 0 1-1.8 1.8h-3.8a1.8 1.8 0 0 1-1.8-1.8v-3.8a1.8 1.8 0 0 1 1.8-1.8z" fill="#ff9a3d" /></svg>DataPrix</div></div>`);
   if (scene.end) document.querySelector("#cap").remove();
   const ease = (x) => (x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2), clamp = (x) => Math.max(0, Math.min(1, x)), done = new Set();
   window.once = (k, when, f) => { if (when && !done.has(k)) { done.add(k); f(); } };
@@ -95,6 +95,6 @@ if (only !== "join") { const list = SCENES.filter((s) => !only || only.includes(
 if (!only || only === "join") {
   const inputs = SCENES.flatMap((s) => ["-framerate", String(FPS), "-i", `${OUT}/${s.name}/%04d.jpg`]);
   let at = 0, chain = "", last = "0:v"; SCENES.forEach((s, i) => { if (!i) { at = s.secs; return; } chain += `[${last}][${i}:v]xfade=transition=fade:duration=${FADE}:offset=${(at - FADE).toFixed(3)}[v${i}];`; last = `v${i}`; at += s.secs - FADE; });
-  execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...inputs, "-filter_complex", chain + `[${last}]scale=in_range=full:out_range=tv,format=yuv420p[v]`, "-map", "[v]", "-c:v", "libx264", "-crf", "18", "-preset", "slow", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-movflags", "+faststart", "out/boxbox.mp4"], { stdio: "inherit" });
-  console.log("out/boxbox.mp4", at.toFixed(1), "s", (fs.statSync("out/boxbox.mp4").size / 1e6).toFixed(1), "MB");
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...inputs, "-filter_complex", chain + `[${last}]scale=in_range=full:out_range=tv,format=yuv420p[v]`, "-map", "[v]", "-c:v", "libx264", "-crf", "18", "-preset", "slow", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-movflags", "+faststart", "out/dataprix.mp4"], { stdio: "inherit" });
+  console.log("out/dataprix.mp4", at.toFixed(1), "s", (fs.statSync("out/dataprix.mp4").size / 1e6).toFixed(1), "MB");
 }

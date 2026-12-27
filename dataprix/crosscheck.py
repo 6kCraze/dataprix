@@ -1,6 +1,6 @@
 """Compare our lap times with an independent source (Jolpica) for a few races.
 
-Run:  python -m boxbox.crosscheck 2021-22 2024-16
+Run:  python -m dataprix.crosscheck 2021-22 2024-16
 """
 import json
 import sys

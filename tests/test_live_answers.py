@@ -5,7 +5,7 @@ import subprocess
 
 import pytest
 
-from boxbox.engineer import ask, browser
+from dataprix.engineer import ask, browser
 
 pytestmark = pytest.mark.skipif(not shutil.which("node"), reason="needs node")
 CASES = [
@@ -27,7 +27,7 @@ def test_the_number_check_matches_python():
 
 
 def test_the_site_uses_the_same_instructions():
-    assert json.loads(browser.OUT.read_text()) == browser.instructions(), "run python -m boxbox.engineer.browser"
+    assert json.loads(browser.OUT.read_text()) == browser.instructions(), "run python -m dataprix.engineer.browser"
 
 
 FAKE = """

@@ -1,6 +1,6 @@
 """The last lap of Abu Dhabi 2021: where was each car, and who was ahead?
 
-Writes public/data/lap58.json.  Run:  python -m boxbox.lap58
+Writes public/data/lap58.json.  Run:  python -m dataprix.lap58
 
 Method
   1. Draw one closed track line through the position samples of all clean laps.

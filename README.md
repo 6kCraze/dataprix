@@ -1,10 +1,10 @@
-# BoxBox: should Hamilton have pitted?
+# DataPrix: should Hamilton have pitted?
 
-[![tests](https://github.com/6kCraze/boxbox/actions/workflows/tests.yml/badge.svg)](https://github.com/6kCraze/boxbox/actions/workflows/tests.yml)
+[![tests](https://github.com/6kCraze/dataprix/actions/workflows/tests.yml/badge.svg)](https://github.com/6kCraze/dataprix/actions/workflows/tests.yml)
 
-**[Open the live site](https://boxbox-iota.vercel.app)** or **[watch the 42-second video](https://boxbox-iota.vercel.app/boxbox.mp4)** or **[read the research](https://boxbox-iota.vercel.app/research)**
+**[Open the live site](https://boxbox-iota.vercel.app)** or **[watch the 42-second video](https://boxbox-iota.vercel.app/dataprix.mp4)** or **[read the research](https://boxbox-iota.vercel.app/research)**
 
-[![Watch the video: Verstappen and Hamilton side by side at Turn 5](docs/video.jpg)](https://boxbox-iota.vercel.app/boxbox.mp4)
+[![Watch the video: Verstappen and Hamilton side by side at Turn 5](docs/video.jpg)](https://boxbox-iota.vercel.app/dataprix.mp4)
 
 Abu Dhabi, December 2021. The last race of the season. Lewis Hamilton and Max Verstappen are level on points, so whoever finishes ahead wins the championship. With five laps left there is a crash, and the safety car comes out. Hamilton, in the lead, keeps his old tyres. Verstappen stops for new ones, passes him on the last lap, and wins the title.
 
@@ -25,12 +25,11 @@ It was really a bet on the safety car. If several laps of racing were left, stop
 
 ![Both choices with their odds, and 100 simulated endings](docs/decision.jpg)
 
-## New to Formula 1? Four things to know
+## New to Formula 1? Three things to know
 
 - **Tyres wear out.** Old ones are slower. A stop for new ones costs about 22 seconds.
 - **There are three dry tyres.** Soft is quick but wears fast, hard is slow but lasts, and medium is in between.
 - **The safety car** leads everyone round slowly after a crash. No overtaking is allowed, and the gaps between cars disappear.
-- **"Box, box"** is what a team says on the radio to call a driver in for a stop.
 
 ## A tour of the site
 
@@ -54,7 +53,7 @@ How fast tyres fade, who gets past at a restart, and who keeps their place after
 
 ### The research
 
-Fifteen questions that build up to the answer, each with a chart or table and the SQL where there is a query. There is a [notebook version](notebooks/boxbox.ipynb) too.
+Fifteen questions that build up to the answer, each with a chart or table and the SQL where there is a query. There is a [notebook version](notebooks/dataprix.ipynb) too.
 
 ![A section of the research write-up](docs/research.jpg)
 
@@ -132,9 +131,9 @@ uv venv --python 3.12 && uv pip install -r requirements.txt
 The first download takes about half an hour, because the free services limit requests.
 
 ```bash
-.venv/bin/python -m boxbox.fetch jolpica && .venv/bin/python -m boxbox.fetch fastf1 && .venv/bin/python -m boxbox.fetch openf1
-.venv/bin/python -m boxbox.build && .venv/bin/python -m boxbox.lap58 && .venv/bin/python -m boxbox.export
-.venv/bin/python -m boxbox.research && .venv/bin/python -m boxbox.explore
+.venv/bin/python -m dataprix.fetch jolpica && .venv/bin/python -m dataprix.fetch fastf1 && .venv/bin/python -m dataprix.fetch openf1
+.venv/bin/python -m dataprix.build && .venv/bin/python -m dataprix.lap58 && .venv/bin/python -m dataprix.export
+.venv/bin/python -m dataprix.research && .venv/bin/python -m dataprix.explore
 ```
 
 </details>
@@ -147,11 +146,11 @@ To make the short video, with the site running and Chrome and ffmpeg installed: 
 
 | Folder | What's in it |
 |---|---|
-| `boxbox/` | The Python: data, models, research and the race engineer |
+| `dataprix/` | The Python: data, models, research and the race engineer |
 | `app/`, `components/`, `lib/` | The website: Next.js, three.js and hand-drawn SVG charts |
 | `notebooks/` | The research as a notebook |
 | `tests/` | Checks on the data, the models, the SQL guard and the numbers on the site |
-| `data/boxbox.duckdb` | The finished database |
+| `data/dataprix.duckdb` | The finished database |
 
 ## Credits
 

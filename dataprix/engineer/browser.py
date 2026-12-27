@@ -1,6 +1,6 @@
 """Give the website the same instructions this package uses, so live answers there behave the same way.
 
-Run:  python -m boxbox.engineer.browser        after rebuilding the database
+Run:  python -m dataprix.engineer.browser        after rebuilding the database
 """
 import json
 from pathlib import Path
@@ -13,7 +13,7 @@ OUT = ROOT / "public" / "data" / "engineer-prompt.json"
 
 
 def instructions():
-    con = guard.connect(ROOT / "data" / "boxbox.duckdb")
+    con = guard.connect(ROOT / "data" / "dataprix.duckdb")
     return {"write_sql": build_prompt(con), "word_answer": ANSWER_PROMPT, "max_question": MAX_QUESTION, "max_answer": MAX_ANSWER}
 
 

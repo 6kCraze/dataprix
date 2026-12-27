@@ -2,7 +2,7 @@
 import duckdb
 import pytest
 
-from boxbox.build import DB
+from dataprix.build import DB
 
 
 @pytest.fixture(scope="module")

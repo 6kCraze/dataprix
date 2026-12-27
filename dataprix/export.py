@@ -1,6 +1,6 @@
 """Run every model, test it, and write public/data/model.json for the website.
 
-Run:  python -m boxbox.export        (about a minute or two; uses several cores)
+Run:  python -m dataprix.export        (about a minute or two; uses several cores)
 """
 import json
 import os

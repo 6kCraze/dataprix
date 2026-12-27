@@ -1,6 +1,6 @@
 """Write one small file per race, plus an index, for the race explorer.
 
-Run:  python -m boxbox.explore        (a few seconds)
+Run:  python -m dataprix.explore        (a few seconds)
 """
 import json
 

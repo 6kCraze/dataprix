@@ -10,9 +10,9 @@ export function openDatabase() {
   return (opening ??= (async () => {
     const duckdb = await import("@duckdb/duckdb-wasm"), worker = new Worker("/duckdb/duckdb-browser-eh.worker.js");
     const db = new duckdb.AsyncDuckDB(new duckdb.VoidLogger(), worker);
-    const [file] = await Promise.all([fetch("/duckdb/boxbox.duckdb").then((r) => { if (!r.ok) throw new Error("download failed"); return r.arrayBuffer(); }), db.instantiate(`${location.origin}/duckdb/duckdb-eh.wasm`)]);
-    await db.registerFileBuffer("boxbox.duckdb", new Uint8Array(file));
-    await db.open({ path: "boxbox.duckdb", accessMode: duckdb.DuckDBAccessMode.READ_ONLY, query: { castBigIntToDouble: true, castDecimalToDouble: true, castTimestampToDate: true } });
+    const [file] = await Promise.all([fetch("/duckdb/dataprix.duckdb").then((r) => { if (!r.ok) throw new Error("download failed"); return r.arrayBuffer(); }), db.instantiate(`${location.origin}/duckdb/duckdb-eh.wasm`)]);
+    await db.registerFileBuffer("dataprix.duckdb", new Uint8Array(file));
+    await db.open({ path: "dataprix.duckdb", accessMode: duckdb.DuckDBAccessMode.READ_ONLY, query: { castBigIntToDouble: true, castDecimalToDouble: true, castTimestampToDate: true } });
     const con = await db.connect();
     await con.query("SET enable_external_access = false"); // queries can see these tables and nothing else
     await con.query("SET lock_configuration = true");

@@ -6,7 +6,7 @@ Three free, login-free sources:
   Jolpica  2021-2026  official results and grid positions
 
 Every response is saved before use, so re-running only fetches what is missing.
-Run one source at a time:  python -m boxbox.fetch openf1
+Run one source at a time:  python -m dataprix.fetch openf1
 """
 import json
 import logging
