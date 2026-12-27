@@ -8,7 +8,7 @@ const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-
 const code = JetBrains_Mono({ subsets: ["latin"], variable: "--font-code", display: "swap" });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL ?? "boxbox-iota.vercel.app"}`),
+  metadataBase: new URL(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL ?? "dataprix.vercel.app"}`),
   openGraph: { type: "website", siteName: "DataPrix", images: [{ url: "/og.jpg", width: 1200, height: 630, alt: "Two Formula 1 cars at night under the words: Should Hamilton have pitted?" }] },
   twitter: { card: "summary_large_image" },
   title: "DataPrix: should Hamilton have pitted?",

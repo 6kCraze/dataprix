@@ -2,9 +2,9 @@
 
 [![tests](https://github.com/6kCraze/dataprix/actions/workflows/tests.yml/badge.svg)](https://github.com/6kCraze/dataprix/actions/workflows/tests.yml)
 
-**[Open the live site](https://boxbox-iota.vercel.app)** or **[watch the 42-second video](https://boxbox-iota.vercel.app/dataprix.mp4)** or **[read the research](https://boxbox-iota.vercel.app/research)**
+**[Open the live site](https://dataprix.vercel.app)** or **[watch the 42-second video](https://dataprix.vercel.app/dataprix.mp4)** or **[read the research](https://dataprix.vercel.app/research)**
 
-[![Watch the video: Verstappen and Hamilton side by side at Turn 5](docs/video.jpg)](https://boxbox-iota.vercel.app/dataprix.mp4)
+[![Watch the video: Verstappen and Hamilton side by side at Turn 5](docs/video.jpg)](https://dataprix.vercel.app/dataprix.mp4)
 
 Abu Dhabi, December 2021. The last race of the season. Lewis Hamilton and Max Verstappen are level on points, so whoever finishes ahead wins the championship. With five laps left there is a crash, and the safety car comes out. Hamilton, in the lead, keeps his old tyres. Verstappen stops for new ones, passes him on the last lap, and wins the title.
 
