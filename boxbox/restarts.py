@@ -4,6 +4,9 @@ Each row is two cars nose to tail at a restart. We ask whether the one behind is
 front after 1 to 5 laps of racing. The model sees only three things: the tyre pace
 advantage (from tyres.py), the car and driver pace advantage in that race, and how
 many laps have been run.
+
+Car pace is judged only on laps driven before the restart. An earlier version used the
+whole race, which let the model peek at the laps it was trying to predict.
 """
 from functools import lru_cache
 
@@ -17,6 +20,7 @@ from . import tyres
 from .build import DB, DRY, FOLLOW_LAPS
 
 FEATURES = ("tyre_adv", "car_adv", "log_laps")
+MIN_LAPS = 10  # clean laps a car needs before a restart for its pace to be judged
 
 
 @lru_cache
@@ -25,13 +29,34 @@ def _read(db):
         return con.execute("SELECT s.* FROM restarts s JOIN races USING (race_id) WHERE NOT wet").df()
 
 
-def load_pairs(coef, level, db=DB):
-    """Restart pairs in long form: one row per pair and lap after the restart."""
+def pace_so_far(laps, coef, level, restarts):
+    """Each car's pace before each restart: its laps against the field's, with tyres taken out."""
+    d = laps[["race_id", "driver", "lap"]].copy()
+    d["left"] = laps["pct"].to_numpy() - tyres.tyre_columns(laps["compound"], laps["tyre_age"]) @ coef
+    own = level.rename("own").rename_axis(["race_id", "driver"]).reset_index()
+    d = d.merge(own, on=["race_id", "driver"])
+    d["left"] -= (d["left"] - d["own"]).groupby([d["race_id"], d["lap"]]).transform("mean")  # fuel, track and weather on that lap
+    by_race, out = dict(tuple(d.groupby("race_id"))), {}
+    for race, lap in restarts[["race_id", "restart_lap"]].drop_duplicates().itertuples(index=False):
+        if race in by_race:
+            g = by_race[race]
+            g = g[g["lap"] < lap].groupby("driver")["left"].agg(["mean", "size"])
+            out.update({(race, lap, k): v["mean"] for k, v in g.iterrows() if v["size"] >= MIN_LAPS})
+    return out
+
+
+def dry_pairs(db=DB):
+    """Every pair on known dry tyres, whether or not the cars' pace can be judged."""
     r = _read(db)
-    r = r[r["ahead_compound"].isin(DRY) & r["behind_compound"].isin(DRY)].dropna(subset=["ahead_age", "behind_age"])
+    return r[r["ahead_compound"].isin(DRY) & r["behind_compound"].isin(DRY)].dropna(subset=["ahead_age", "behind_age"])
+
+
+def load_pairs(laps, coef, level, db=DB):
+    """Restart pairs in long form: one row per pair and lap after the restart."""
+    r = dry_pairs(db)
     r["tyre_adv"] = tyres.pace(coef, r["ahead_compound"], r["ahead_age"]) - tyres.pace(coef, r["behind_compound"], r["behind_age"])
-    lv = level.to_dict()
-    r["car_adv"] = [lv.get((a, b), np.nan) - lv.get((a, c), np.nan) for a, b, c in zip(r["race_id"], r["ahead"], r["behind"])]
+    so_far = pace_so_far(laps, coef, level, r)
+    r["car_adv"] = [so_far.get((a, n, b), np.nan) - so_far.get((a, n, c), np.nan) for a, n, b, c in zip(r["race_id"], r["restart_lap"], r["ahead"], r["behind"])]
     r = r.dropna(subset=["car_adv"]).drop(columns="passed").reset_index(drop=True)
     r["pair"] = r.index
     long = r.melt(id_vars=["pair", "race_id", "restart_lap", "position", "ahead", "behind", "tyre_adv", "car_adv", "ahead_age", "behind_age"],
@@ -76,7 +101,7 @@ def backtest(d, folds=8, seed=1):
 if __name__ == "__main__":
     laps = tyres.load_laps()
     coef, level, _ = tyres.fit(laps)
-    r, d = load_pairs(coef, level)
+    r, d = load_pairs(laps, coef, level)
     print(len(r), "pairs,", r["race_id"].nunique(), "races")
     r["age_gap"] = pd.cut(r["ahead_age"] - r["behind_age"], [-99, -10, -3, 3, 10, 20, 99])
     print(r.groupby("age_gap", observed=True).agg(n=("passed_1", "size"), lap1=("passed_1", "mean"), lap3=("passed_3", "mean"), lap5=("passed_5", "mean")).round(3))

@@ -64,3 +64,30 @@ def test_abu_dhabi_does_not_teach_the_model_its_own_answer():
     ev = decision.Evidence()
     assert decision.RACE not in set(ev.sc["race_id"]) | set(ev.kept["race_id"])
     assert ev.laps.loc[ev.laps["race_id"] == decision.RACE, "lap"].max() < decision.SC_LAP
+
+
+def test_safety_cars_cut_short_still_count():
+    """Two of four resumed after 3 laps, one was red-flagged after 1 and one ran to the finish at 4."""
+    sc = pd.DataFrame({"laps": [3, 3, 1, 4], "resumed": [True, True, False, False]})
+    odds = decision.length_odds(sc)
+    assert odds.sum() == pytest.approx(1)
+    assert odds[2] == pytest.approx(2 / 3) and odds[5] == pytest.approx(1 / 3)
+
+
+def test_no_peeking_after_the_restart():
+    """Changing what happens after a restart must not change how fast the cars were judged to be."""
+    laps = fake_season(races=1)
+    coef, level, _ = tyres.fit(laps)
+    r = pd.DataFrame({"race_id": ["r0"], "restart_lap": [25]})
+    changed = laps.assign(pct=laps["pct"] + np.where((laps["lap"] >= 25) & (laps["driver"] == "d3"), 3.0, 0.0))
+    a, b = (restarts.pace_so_far(x, coef, level, r) for x in (laps, changed))
+    assert a == pytest.approx(b)
+
+
+def test_cars_that_had_just_stopped_are_left_out():
+    """A car behind that pitted on the lap before looks close but is really about 20 s further back."""
+    import duckdb
+    with duckdb.connect(str(decision.DB), read_only=True) as con:
+        kept = decision.kept_place(con)
+        close = kept[kept["gap"].between(8, 16)]
+    assert len(kept) > 300 and close["kept"].mean() < 0.5

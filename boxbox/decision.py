@@ -26,13 +26,40 @@ LEAD = 11.909  # s, at the end of lap 52
 
 
 def safety_cars(con):
-    """Length in laps of every dry-race safety car, except those covering the start."""
-    return con.execute(f"""SELECT race_id, end_lap - start_lap + 1 AS laps FROM neutral JOIN races USING (race_id)
-                           WHERE kind = 'SC' AND NOT wet AND start_lap > 1 AND end_lap < total_laps AND race_id <> '{RACE}'""").df()
+    """Every dry-race safety car except those covering the start: its length in laps, and whether
+    racing resumed. Some never got that far: a red flag stopped the race, or it ended first."""
+    return con.execute(f"""
+        SELECT n.race_id, n.end_lap - n.start_lap + 1 AS laps,
+               n.end_lap < total_laps AND NOT EXISTS (
+                   SELECT 1 FROM neutral r WHERE r.race_id = n.race_id AND r.kind = 'RED'
+                   AND r.start_lap BETWEEN n.start_lap AND n.end_lap + 1 AND r.start_s > n.start_s) AS resumed
+        FROM neutral n JOIN races USING (race_id)
+        WHERE n.kind = 'SC' AND NOT wet AND n.start_lap > 1 AND n.race_id <> '{RACE}'""").df()
+
+
+def length_odds(sc):
+    """Chance that racing resumes after 1, 2, 3, 4 or 5 laps, and that it takes 6 or more.
+
+    A safety car cut short tells us only that it would have lasted at least that long, so each lap's
+    chance is worked out among those still out (the Kaplan-Meier method)."""
+    laps, resumed, still_out, odds = sc["laps"].to_numpy(), sc["resumed"].to_numpy(bool), 1.0, []
+    for n in range(1, 6):
+        h = np.sum((laps == n) & resumed) / max(np.sum(laps >= n), 1)
+        odds.append(still_out * h)
+        still_out *= 1 - h
+    return np.array([*odds, still_out])
+
+
+def exactly(n):
+    """Length odds for a safety car known to last n laps."""
+    return np.eye(6)[n - 1]
 
 
 def kept_place(con):
-    """Car A stops under a safety car, car B behind it does not. Is A still ahead at the restart?"""
+    """Car A stops under a safety car, car B behind it does not. Is A still ahead at the restart?
+
+    B must not have entered the pits on the lap before either: its stop would not show in the gap yet,
+    so it would look about 20 s closer than it really was."""
     laps = con.execute("SELECT * FROM laps JOIN races USING (race_id) WHERE NOT wet").df()
     sc = con.execute(f"SELECT * FROM neutral WHERE kind = 'SC' AND start_lap > 1 AND race_id <> '{RACE}'").df()
     by_race, rows = dict(tuple(laps.groupby("race_id"))), []
@@ -43,6 +70,7 @@ def kept_place(con):
         before = r[r["lap"] == p.start_lap - 1].sort_values("position")
         end = r[r["lap"] == p.end_lap].set_index("driver")["end_s"]
         stops = r[r["lap"].between(p.start_lap, p.end_lap) & r["pit_in"]].groupby("driver")["lap"].agg(["min", "count"])
+        before = before[~before["pit_in"]]
         for a in before.itertuples():
             if a.driver not in stops.index or a.driver not in end.index or stops.at[a.driver, "count"] > 1 or stops.at[a.driver, "min"] > p.start_lap + 1:
                 continue
@@ -81,8 +109,7 @@ def odds(m):
 def headline(m):
     """Average over how long the safety car might stay, then let Verstappen pick his better reply."""
     t, keep = odds(m)
-    w = np.array([np.mean(np.minimum(m["sc"], 6) == n) for n in t["sc_laps"]])
-    avg = {c: float(w @ t[c]) for c in t.columns[2:]}
+    avg = {c: float(m["sc"] @ t[c]) for c in t.columns[2:]}
     stay, pit = min(avg["stay_ver_pits"], avg["stay_ver_stays"]), min(avg["pit_ver_pits"], avg["pit_ver_stays"])
     return {**avg, "stay": stay, "pit": pit, "pit_minus_stay": pit - stay, "keep": keep,
             "one_lap_left": float(t.loc[t["racing_laps"] == 1, "stay_ver_pits"].iloc[0])}
@@ -111,10 +138,10 @@ class Evidence:
             laps = pd.concat([parts[r] for r in count.index], ignore_index=True)
         weights = laps["race_id"].map(count).to_numpy(float)
         coef, level, _ = tyres.fit(laps, weights=weights)
-        _, d = restarts.load_pairs(coef, level, self.db)
+        _, d = restarts.load_pairs(laps, coef, level, self.db)
         rep = lambda x: x.loc[x.index.repeat(x["race_id"].map(count).fillna(0).astype(int))]
         d = rep(d[d["race_id"] != RACE])
-        return {"tyre": coef, "restart": restarts.fit(d), "kept": fit_kept(rep(self.kept)), "sc": rep(self.sc)["laps"].to_numpy(),
+        return {"tyre": coef, "restart": restarts.fit(d), "kept": fit_kept(rep(self.kept)), "sc": length_odds(rep(self.sc)),
                 "car": float(level[(RACE, "HAM")] - level[(RACE, "VER")])}
 
 

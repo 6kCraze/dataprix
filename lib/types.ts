@@ -20,7 +20,7 @@ export interface Model {
   setup: { sc_lap: number; last_lap: number; lead: number; ham_age: number; ver_age: number; fresh_age: number };
   tyres: { knots: number[]; cap: number; coef: number[]; curves: Record<"SOFT" | "MEDIUM" | "HARD", Curve>; backtest: Record<string, number>; groups: { predicted: number; actual: number; n: number }[] };
   restarts: { coef: number[]; backtest: Record<string, number>; calibration: { predicted: number; actual: number; n: number }[]; by_freshness: { behind_car: string; n: number; after_1: number; after_3: number; after_5: number; n_5: number }[] };
-  safety_cars: { n: number; lengths: Record<string, number> };
+  safety_cars: { n: number; resumed: number; odds: number[] };
   kept_place: { coef: number[]; n: number; groups: { gap: string; n: number; kept: number }[] };
   boots: { tyre: number[]; restart: number[]; kept: number[]; car: number }[];
 }

@@ -1,6 +1,6 @@
 {
  "title": "Should Hamilton have pitted?",
- "summary": "In the last race of 2021, Lewis Hamilton stayed out on old tyres behind a safety car and lost the title on the final lap. I used 137 races from 2021 to 2026 to test whether he should have stopped. The main model gives him 73% if he stays out and 74% if he stops: close to a coin flip. The two choices were bets on different safety car lengths. Corrections I found while checking my own work shift that to 69% and 58%.",
+ "summary": "In the last race of 2021, Lewis Hamilton stayed out on old tyres behind a safety car and lost the title on the final lap. I used 137 races from 2021 to 2026 to test whether he should have stopped. The model gives him 69% if he stays out and 59% if he stops: a lean towards staying out, though not a certain one. The two choices were bets on different safety car lengths.",
  "updated": "2026-12-26",
  "sections": [
   {
@@ -1407,7 +1407,7 @@
    "body": [
     "There were 98 safety cars, and 73 of 137 races (53%) had at least one. For Abu Dhabi, the useful ones are those in dry races that did not cover the start. That leaves 62, with Abu Dhabi 2021 itself left out. The typical one lasted 4 laps.",
     "The safety car in Abu Dhabi came out on lap 53 of 58. If it stayed 6 laps, the race would finish behind it and nobody could pass. In the sample, 12 of 62 (19%) lasted that long. This is a small sample, so that share could easily be anywhere from 12% to 29%.",
-    "Some never led back to racing. A red flag, which stops the race completely, cut 8 short. Of the 7 that lasted one or two laps, none led back to racing. If I leave out the red flags and count safety cars still out at the finish as long ones, the share that would have lasted to the end becomes 14 of 54 (26%)."
+    "Some never led back to racing. A red flag, which stops the race completely, cut 8 short. Of the 7 that lasted one or two laps, none led back to racing. One cut short only tells me it would have lasted at least that long, so I work out each lap's chance among the safety cars still out (the Kaplan-Meier method, from medical studies). That puts the chance of the race ending behind it at 24%."
    ],
    "sql": "WITH sc AS (\n  SELECT end_lap - start_lap + 1 AS laps,\n         end_lap >= total_laps AS race_ended,\n         EXISTS (SELECT 1 FROM neutral r WHERE r.race_id = n.race_id AND r.kind = 'RED'\n                 AND r.start_lap BETWEEN n.start_lap AND n.end_lap + 1 AND r.start_s > n.start_s) AS red_flag\n  FROM neutral n JOIN races USING (race_id)\n  WHERE kind = 'SC' AND NOT wet AND start_lap > 1 AND race_id <> '2021-22'\n)\nSELECT laps, count(*) AS safety_cars,\n       count(*) FILTER (NOT red_flag AND NOT race_ended) AS racing_resumed,\n       count(*) FILTER (red_flag) AS stopped_by_red_flag,\n       count(*) FILTER (race_ended AND NOT red_flag) AS race_ended_first\nFROM sc\nGROUP BY laps\nORDER BY laps",
    "table": {
@@ -1669,8 +1669,8 @@
    "question": "When the model says 20%, does it happen 20% of the time?",
    "body": [
     "I turned the restart data into a model of three things: the tyre advantage, how fast the two cars were in that race, and the number of laps since the restart. Then I tested it on races it had not seen. The key check is calibration: when it says 20%, does it happen about 20% of the time?",
-    "Mostly, yes. Across five groups, prediction and reality differ by at most 2.3 percentage points. Its error score (log loss, lower is better) is 0.360, against 0.466 for simply using the average pass rate.",
-    "That score flatters the model. It judges each car on its pace over the whole race, and that includes laps after the restart it is trying to predict. So I repeated the test using only earlier laps, on the 492 pairs with at least 10 of them. The error there rises from 0.364 to 0.396. That still beats the average rate at 0.458, but about 35% of the improvement came from looking ahead."
+    "Roughly. In four of five groups, prediction and reality are within 3.5 percentage points of each other. In the other it said 19% and it happened 14% of the time. Its error score (log loss, lower is better) is 0.396, against 0.458 for simply using the average pass rate.",
+    "Each car is judged only on the laps it drove before that restart, so the model cannot peek at what it is predicting. That needs at least 10 earlier laps from both cars, which leaves 492 pairs."
    ],
    "table": {
     "columns": [
@@ -1680,29 +1680,29 @@
     ],
     "rows": [
      [
-      2.3,
-      2.8,
-      917
+      3.5,
+      4.3,
+      468
      ],
      [
-      6.8,
-      6.2,
-      916
+      8.9,
+      9.4,
+      467
      ],
      [
-      11.5,
-      9.5,
-      916
+      13.4,
+      13.1,
+      467
      ],
      [
-      19.0,
-      18.7,
-      916
+      19.2,
+      14.1,
+      467
      ],
      [
-      49.6,
-      51.9,
-      916
+      42.0,
+      45.5,
+      468
      ]
     ],
     "total_rows": 5
@@ -1712,39 +1712,39 @@
     "x": {
      "label": "Predicted chance (%)",
      "values": [
-      2.3,
-      6.8,
-      11.5,
-      19.0,
-      49.6
+      3.5,
+      8.9,
+      13.4,
+      19.2,
+      42.0
      ]
     },
     "series": [
      {
       "name": "What happened",
       "values": [
-       2.835,
-       6.223,
-       9.498,
-       18.668,
-       51.856
+       4.274,
+       9.422,
+       13.062,
+       14.133,
+       45.513
       ]
      },
      {
       "name": "Perfect prediction",
       "values": [
-       2.27,
-       6.765,
-       11.476,
-       18.952,
-       49.587
+       3.512,
+       8.869,
+       13.37,
+       19.2,
+       42.019
       ]
      }
     ],
     "y_label": "Actual share (%)",
-    "note": "977 pairs from 52 races. Each pair counts once per lap, up to five times, so the cases are not independent."
+    "note": "492 pairs from 29 races. Each pair counts once per lap, up to five times, so the cases are not independent."
    },
-   "takeaway": "The restart odds are well calibrated and beat a plain average, though by less than the first test suggested."
+   "takeaway": "The restart odds beat a plain average on unseen races, but they are rough: one group in five is off by 5.1 percentage points."
   },
   {
    "id": "leader-stops",
@@ -1864,9 +1864,9 @@
    "question": "Should Hamilton have pitted?",
    "body": [
     "Now the pieces come together: tyre wear, restart odds, safety car lengths and the risk of losing the lead. Hamilton had to choose first, so for each choice I assume Verstappen then picks the reply that suits him best. The code is in boxbox/decision.py, and Abu Dhabi's own ending is kept out of the evidence.",
-    "If Hamilton stays out, the model gives him a 73% chance of finishing ahead (90% range 55% to 87%). If he stops, 74% (65% to 83%). The gap is 1.5 percentage points in favour of stopping. I refitted everything 200 times on resampled races, and stopping came out ahead in 56% of them. In short: close to a coin flip.",
-    "The two choices are bets on different safety car lengths. If it leaves after 1 lap, stopping gives 88% and staying out 51%. If the race ends behind it, staying out gives 100% and stopping 43%. Nobody on the pit wall knew which it would be.",
-    "In the real race the safety car stayed 5 laps and left one lap of racing. Hamilton had stayed out and Verstappen had stopped. For that exact case the model gives Hamilton 77% (59% to 89%). He was passed. An outcome with a chance of about 23% is not rare, so one result cannot show whether the choice was right."
+    "If Hamilton stays out, the model gives him a 69% chance of finishing ahead (90% range 46% to 88%). If he stops, 59% (48% to 69%). The gap is 10.0 percentage points in favour of staying out. I refitted everything 200 times on resampled races, and stopping came out ahead in 29% of them. In short: a lean towards staying out, though not a certain one.",
+    "The two choices are bets on different safety car lengths. If it leaves after 1 lap, stopping gives 82% and staying out 39%. If the race ends behind it, staying out gives 100% and stopping 21%. Nobody on the pit wall knew which it would be.",
+    "In the real race the safety car stayed 5 laps and left one lap of racing. Hamilton had stayed out and Verstappen had stopped. For that exact case the model gives Hamilton 68% (43% to 88%). He was passed. An outcome with a chance of about 32% is not rare, so one result cannot show whether the choice was right."
    ],
    "table": {
     "columns": [
@@ -1878,21 +1878,21 @@
     "rows": [
      [
       "Stay out",
-      73.0,
-      54.6,
-      87.1
+      68.6,
+      46.1,
+      88.2
      ],
      [
       "Stop for tyres",
-      74.4,
-      64.8,
-      82.6
+      58.6,
+      47.5,
+      69.4
      ],
      [
       "Stop minus stay (points)",
-      1.5,
-      -21.0,
-      25.8
+      -10.0,
+      -37.4,
+      19.6
      ]
     ],
     "total_rows": 3
@@ -1914,39 +1914,127 @@
      {
       "name": "Stay out",
       "values": [
-       51.097,
-       55.479,
-       61.19,
-       67.9,
-       76.605,
+       39.276,
+       43.68,
+       49.711,
+       57.214,
+       67.658,
        100.0
       ]
      },
      {
       "name": "Stop for tyres",
       "values": [
-       88.412,
-       86.96,
-       84.73,
-       81.556,
-       76.12,
-       42.592
+       82.376,
+       80.09,
+       76.625,
+       71.776,
+       63.727,
+       21.441
       ]
      }
     ],
     "y_label": "Hamilton finishes ahead (%)",
     "note": "Verstappen always picks his better reply. At 6 laps the race ends behind the safety car. The real one lasted 5."
    },
-   "takeaway": "The model gives Hamilton 73% if he stays out and 74% if he stops: close to a coin flip."
+   "takeaway": "The model gives Hamilton 69% if he stays out and 59% if he stops: a lean towards staying out, though not a certain one."
+  },
+  {
+   "id": "mistakes",
+   "title": "Three mistakes I fixed",
+   "question": "How did checking my own work change the answer?",
+   "body": [
+    "The first version of this model gave Hamilton 73% if he stayed out and 74% if he stopped, which looked like a coin flip. Then I went through it looking for errors and found three.",
+    "First, it miscounted safety cars. It treated those cut short by a red flag as if racing had resumed, and dropped those still out at the finish. Second, it measured some leads at the wrong moment. If the car behind had just entered the pits, it looked about 12 s back when it was really about 31 s back, so stopping looked safer than it was. Third, the overtaking model peeked. It judged each car's speed partly on laps driven after the restart it was trying to predict.",
+    "Fixing one at a time moves the answer in different directions. With all three fixed it is 69% against 59%. Tests now guard each fix."
+   ],
+   "table": {
+    "columns": [
+     "version",
+     "stay_out_pct",
+     "stop_pct",
+     "stop_minus_stay"
+    ],
+    "rows": [
+     [
+      "First version",
+      73.0,
+      74.4,
+      1.4
+     ],
+     [
+      "Safety cars that never led to a restart, handled properly",
+      76.8,
+      70.9,
+      -5.9
+     ],
+     [
+      "Rivals that had just stopped, left out",
+      72.9,
+      65.3,
+      -7.6
+     ],
+     [
+      "Car pace judged only on laps before the restart",
+      64.3,
+      72.4,
+      8.1
+     ],
+     [
+      "All three fixed: the model on this site",
+      68.6,
+      58.6,
+      -10.0
+     ]
+    ],
+    "total_rows": 5
+   },
+   "chart": {
+    "type": "bar",
+    "x": {
+     "label": "Version",
+     "values": [
+      "First version",
+      "Safety cars that never led to a restart, handled properly",
+      "Rivals that had just stopped, left out",
+      "Car pace judged only on laps before the restart",
+      "All three fixed: the model on this site"
+     ]
+    },
+    "series": [
+     {
+      "name": "Stay out",
+      "values": [
+       73.0,
+       76.8,
+       72.9,
+       64.3,
+       68.6
+      ]
+     },
+     {
+      "name": "Stop for tyres",
+      "values": [
+       74.4,
+       70.9,
+       65.3,
+       72.4,
+       58.6
+      ]
+     }
+    ],
+    "y_label": "Hamilton finishes ahead (%)",
+    "note": "The middle rows each fix one mistake in the first version."
+   },
+   "takeaway": "Checking my own work turned a coin flip into a lean towards staying out."
   },
   {
    "id": "what-if",
    "title": "What would change the answer",
-   "question": "Which inputs matter most, and where could the model be wrong?",
+   "question": "Which inputs matter most?",
    "body": [
-    "I changed one input at a time. If the two cars had been equally fast, Hamilton's chance falls to 50% if he stays out and 61% if he stops. He was faster that day before the safety car, by 0.54% a lap, and staying out depends on it. Stopping depends on the lead: 96% if he was sure to keep it, 56% if he was sure to lose it.",
-    "Then I looked for mistakes in the main model and found 3. First, it treats safety cars cut short by a red flag as if racing had resumed, and skips those still out at the finish, so it expects too many short ones. Second, it includes pairs in which the car behind had just been in the pits, and without them Hamilton's chance of keeping the lead after a stop falls from 43% to 21%. Third, it judges car speed partly on laps after the restart, and without them it is harder to hold off a rival on fresh tyres.",
-    "With all 3 corrections, Hamilton's chance is 69% if he stays out and 58% if he stops, 11.2 percentage points in favour of staying out. The rough 90% range for stop minus stay runs from -33 to +19 points, and stopping is better in 26% of 100 resampled versions. The headline figures and the simulator on this site still use the main model."
+    "I changed one input at a time. If the two cars had been equally fast, Hamilton's chance falls to 53% if he stays out and 46% if he stops. He was faster that day before the safety car, by 0.54% a lap, and staying out depends on it. Stopping depends on the lead: 95% if he was sure to keep it, 48% if he was sure to lose it.",
+    "Timing matters just as much. If racing had been sure to resume with 3 laps left, stopping would have been the better call, 77% against 50%. Nobody in the race knew that number."
    ],
    "table": {
     "columns": [
@@ -1958,72 +2046,48 @@
     "rows": [
      [
       "Our best estimate",
-      73.0,
-      74.4,
-      1.5
+      68.6,
+      58.6,
+      -10.0
      ],
      [
       "If the two cars were equally fast",
-      50.4,
-      60.7,
-      10.3
+      52.6,
+      45.8,
+      -6.9
      ],
      [
       "If Hamilton surely kept the lead after stopping",
-      73.0,
-      96.1,
-      23.2
+      68.6,
+      95.4,
+      26.8
      ],
      [
       "If Hamilton surely lost the lead by stopping",
-      73.0,
-      56.1,
-      -16.9
+      68.6,
+      47.6,
+      -21.0
      ],
      [
       "If racing was sure to resume with 3 laps left",
-      61.2,
-      84.7,
-      23.5
+      49.7,
+      76.6,
+      26.9
      ],
      [
       "If racing was sure to resume with 1 lap left",
-      76.6,
-      76.1,
-      -0.5
+      67.7,
+      63.7,
+      -3.9
      ],
      [
       "If the race was sure to end behind the safety car",
       100.0,
-      42.6,
-      -57.4
-     ],
-     [
-      "Safety cars: red flags left out, finishes counted",
-      76.8,
-      70.9,
-      -5.9
-     ],
-     [
-      "Lead: rivals that had just stopped left out",
-      72.9,
-      65.3,
-      -7.6
-     ],
-     [
-      "Pace: only laps before each restart",
-      64.3,
-      72.4,
-      8.1
-     ],
-     [
-      "All 3 corrections together",
-      69.1,
-      57.9,
-      -11.2
+      21.4,
+      -78.6
      ]
     ],
-    "total_rows": 11
+    "total_rows": 7
    },
    "chart": {
     "type": "bar",
@@ -2036,51 +2100,39 @@
       "If Hamilton surely lost the lead by stopping",
       "If racing was sure to resume with 3 laps left",
       "If racing was sure to resume with 1 lap left",
-      "If the race was sure to end behind the safety car",
-      "Safety cars: red flags left out, finishes counted",
-      "Lead: rivals that had just stopped left out",
-      "Pace: only laps before each restart",
-      "All 3 corrections together"
+      "If the race was sure to end behind the safety car"
      ]
     },
     "series": [
      {
       "name": "Stay out",
       "values": [
-       73.0,
-       50.4,
-       73.0,
-       73.0,
-       61.2,
-       76.6,
-       100.0,
-       76.8,
-       72.9,
-       64.3,
-       69.1
+       68.6,
+       52.6,
+       68.6,
+       68.6,
+       49.7,
+       67.7,
+       100.0
       ]
      },
      {
       "name": "Stop for tyres",
       "values": [
-       74.4,
-       60.7,
-       96.1,
-       56.1,
-       84.7,
-       76.1,
-       42.6,
-       70.9,
-       65.3,
-       72.4,
-       57.9
+       58.6,
+       45.8,
+       95.4,
+       47.6,
+       76.6,
+       63.7,
+       21.4
       ]
      }
     ],
     "y_label": "Hamilton finishes ahead (%)",
-    "note": "Each row changes only the input named. The first row is the main model."
+    "note": "Each row changes only the input named."
    },
-   "takeaway": "With all 3 corrections, the answer becomes a lean towards staying out, though not a certain one: 69% against 58%."
+   "takeaway": "The answer depends most on how long the safety car stays, whether the lead survives a stop, and how much faster Hamilton's car was."
   },
   {
    "id": "limits",
@@ -2089,7 +2141,7 @@
    "body": [
     "The model treats every place alike, but leaders are harder to pass: the car behind got by on the first lap in 7% of 59 restarts at the front and 14% further back. It uses one pit cost for all tracks. With a lead of 6 to 18 s, cars kept their place in 46% of pairs at cheap circuits and 14% at expensive ones, and Yas Marina is on the expensive side.",
     "It does not know about traffic, team-mates, radio calls or the state of a car. It also ignores the order in which slower, lapped cars were let through before the restart in Abu Dhabi, which is still argued about. Timing data shows what happened, not what the teams knew or intended.",
-    "Next, I would build the corrections into the main model and refit it; give each circuit its own pit cost; add the seasons before 2021 to get more late safety cars; and run the model on every other late safety car and see how often its choice would have paid off."
+    "Next, I would give each circuit its own pit cost; add the seasons before 2021 to get more late safety cars; and run the model on every other late safety car and see how often its choice would have paid off."
    ],
    "takeaway": "The model covers tyres, pace and timing, and leaves out traffic, team tactics and what the teams knew at the time."
   }

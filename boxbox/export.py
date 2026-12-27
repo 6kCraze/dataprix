@@ -47,10 +47,20 @@ def what_ifs(m):
         show("If the two cars were equally fast", car=0.0),
         show("If Hamilton surely kept the lead after stopping", kept=np.array([50.0, 0.0])),
         show("If Hamilton surely lost the lead by stopping", kept=np.array([-50.0, 0.0])),
-        show("If racing was sure to resume with 3 laps left", sc=np.array([3])),
-        show("If racing was sure to resume with 1 lap left", sc=np.array([5])),
-        show("If the race was sure to end behind the safety car", sc=np.array([6])),
+        show("If racing was sure to resume with 3 laps left", sc=decision.exactly(3)),
+        show("If racing was sure to resume with 1 lap left", sc=decision.exactly(5)),
+        show("If the race was sure to end behind the safety car", sc=decision.exactly(6)),
     ]
+
+
+def by_freshness():
+    """How often the car behind gets past, by how its tyres compare."""
+    p = restarts.dry_pairs()
+    cut = pd.cut(p["ahead_age"] - p["behind_age"], [-99, -10, -3, 3, 10, 99],
+                 labels=["10+ laps older", "3 to 10 older", "about the same", "3 to 10 fresher", "10+ laps fresher"], right=False)
+    t = p.groupby(cut, observed=True).agg(n=("passed_1", "size"), after_1=("passed_1", "mean"), after_3=("passed_3", "mean"),
+                                          after_5=("passed_5", "mean"), n_5=("passed_5", "count"))
+    return t.reset_index(names="behind_car").to_dict("records")
 
 
 def main():
@@ -65,13 +75,8 @@ def main():
     s["bin"] = pd.qcut(s["model"].astype(float), 5)
     tyre_bins = s.groupby("bin", observed=True).agg(predicted=("model", "mean"), actual=("gain", "mean"), n=("gain", "size"))
 
-    pairs, d = restarts.load_pairs(coef, level)
+    _, d = restarts.load_pairs(laps, coef, level)
     restart_score, calib = restarts.backtest(d)
-    cut = pd.cut(pairs["ahead_age"] - pairs["behind_age"], [-99, -10, -3, 3, 10, 99],
-                 labels=["10+ laps older", "3 to 10 older", "about the same", "3 to 10 fresher", "10+ laps fresher"], right=False)
-    fresh = pairs.groupby(cut, observed=True).agg(n=("passed_1", "size"), after_1=("passed_1", "mean"), after_3=("passed_3", "mean"),
-                                                  after_5=("passed_5", "mean"), n_5=("passed_5", "count"))
-
     ages = np.arange(1, 41)
     curves = {}
     for c in DRY:
@@ -83,7 +88,6 @@ def main():
         count = con.execute("SELECT (SELECT count(*) FROM races), (SELECT count(*) FROM laps), (SELECT min(year) FROM races), (SELECT max(year) FROM races), (SELECT count(*) FROM pit_stops)").fetchone()
     gaps = pd.cut(ev.kept["gap"], [0, 4, 8, 12, 16, 20, 25])
     kept = ev.kept.groupby(gaps, observed=True).agg(n=("kept", "size"), kept=("kept", "mean"))
-    lengths = ev.sc["laps"].value_counts().sort_index()
 
     data = {
         "meta": dict(zip(("races", "laps", "first_year", "last_year", "pit_stops"), count), refits=len(boots), interval="90%"),
@@ -94,8 +98,8 @@ def main():
         "tyres": {"knots": tyres.KNOTS, "cap": tyres.CAP, "coef": m["tyre"], "curves": curves, "backtest": tyre_score,
                   "groups": tyre_bins.to_dict("records"), "noise_pct": noise},
         "restarts": {"coef": m["restart"], "backtest": restart_score, "calibration": calib.to_dict("records"),
-                     "by_freshness": fresh.reset_index(names="behind_car").to_dict("records")},
-        "safety_cars": {"n": len(ev.sc), "lengths": {str(k): int(v) for k, v in lengths.items()}},
+                     "by_freshness": by_freshness()},
+        "safety_cars": {"n": len(ev.sc), "resumed": int(ev.sc["resumed"].sum()), "odds": m["sc"]},
         "kept_place": {"coef": m["kept"], "n": len(ev.kept), "groups": [{"gap": f"{k.left:g} to {k.right:g} s", **v} for k, v in kept.to_dict("index").items()]},
         "car": m["car"],
         "boots": [{"tyre": b["tyre"], "restart": b["restart"], "kept": b["kept"], "car": b["car"]} for b in boots[:100]],

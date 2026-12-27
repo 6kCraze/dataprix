@@ -233,80 +233,22 @@ def race_range(df, value, tries=2000, seed=7):
 
 # ---------- checks on the decision model ----------
 
-def pace_before_restart(laps, coef, level, long, least=10):
-    """Restart pairs again, but judging each car only on laps driven before that restart.
-
-    The main model uses a car's pace over the whole race, which includes laps after the restart.
-    Pairs with fewer than `least` earlier clean laps are dropped. Column `car_before` is added."""
-    d = laps[["race_id", "driver", "lap"]].copy()
-    d["left"] = laps["pct"].to_numpy() - tyres.tyre_columns(laps["compound"], laps["tyre_age"]) @ coef
-    own = level.rename("own").rename_axis(["race_id", "driver"]).reset_index()
-    d = d.merge(own, on=["race_id", "driver"])
-    # what the whole field did on that lap (fuel, track, weather), then each car against it
-    d["left"] -= (d["left"] - d["own"]).groupby([d["race_id"], d["lap"]]).transform("mean")
-    by_race, before = dict(tuple(d.groupby("race_id"))), {}
-    for race, lap in long[["race_id", "restart_lap"]].drop_duplicates().itertuples(index=False):
-        r = by_race[race]
-        g = r[r["lap"] < lap].groupby("driver")["left"].agg(["mean", "size"])
-        before.update({(race, lap, k): v["mean"] for k, v in g.iterrows() if v["size"] >= least})
-    find = lambda who: np.array([before.get(k, np.nan) for k in zip(long["race_id"], long["restart_lap"], long[who])])
-    return long.assign(car_before=find("ahead") - find("behind")).dropna(subset=["car_before"])
-
-
-def inputs_from(model, con):
-    """The published decision model, rebuilt from its saved coefficients. Nothing is refitted."""
-    return {"tyre": np.array(model["tyres"]["coef"]), "restart": np.array(model["restarts"]["coef"]),
-            "kept": np.array(model["kept_place"]["coef"]), "car": model["car"], "sc": decision.safety_cars(con)["laps"].to_numpy()}
+# The decision model's first version, before I checked it. Kept here as history; nothing else uses it.
+FIRST_ANSWER = [
+    ("First version", 73.0, 74.4),
+    ("Safety cars that never led to a restart, handled properly", 76.8, 70.9),
+    ("Rivals that had just stopped, left out", 72.9, 65.3),
+    ("Car pace judged only on laps before the restart", 64.3, 72.4),
+]
 
 
 def gather(con, model):
-    """Everything that needs Python: model checks used in more than one section."""
-    m = inputs_from(model, con)
+    """Everything that needs Python: used in more than one section."""
     laps = tyres.load_laps()
-    coef, level, _ = tyres.fit(laps)
-    _, long = restarts.load_pairs(coef, level)
     stops, _ = tyres.backtest(laps)
-
-    strict = {}
-    for least in (5, 10, 15):
-        early = pace_before_restart(laps, coef, level, long, least)
-        swap = early.assign(car_adv=early["car_before"])
-        strict[least] = {"pairs": int(early["pair"].nunique()), "whole": restarts.backtest(early)[0], "before": restarts.backtest(swap)[0],
-                         "cases": swap[swap["race_id"] != decision.RACE]}
-
-    lengths = con.execute(SAFETY_CARS).df()
-    resumed = np.repeat(lengths["laps"], lengths["racing_resumed"]).to_numpy()
-    unfinished = np.full(int(lengths["race_ended_first"].sum()), 6)  # never resumed: at least as long as the race had left
     pairs = con.execute(f"{STOP_PAIRS} SELECT * FROM pairs").df()
     pairs["kept"] = pairs["kept"].astype(float)
-    clean_pairs = pairs[~pairs["just_stopped"]]
-    better = {"sc": np.concatenate([resumed, unfinished]), "kept": decision.fit_kept(clean_pairs), "restart": restarts.fit(strict[10]["cases"])}
-
-    base = decision.headline(m)
-    checks = {k: decision.headline({**m, k: v}) for k, v in better.items()}
-    # A check that no longer moves the answer has been built into the main model, so drop it.
-    checks = {k: h for k, h in checks.items() if max(abs(h["stay"] - base["stay"]), abs(h["pit"] - base["pit"])) > 0.005}
-    if strict[10]["before"]["log_loss_model"] - strict[10]["whole"]["log_loss_model"] < 0.005:
-        checks.pop("restart", None)  # the main model no longer looks ahead
-    all_in = decision.headline({**m, **{k: better[k] for k in checks}}) if checks else None
-    return {"m": m, "base": base, "stops": stops, "strict": strict, "lengths": lengths, "pairs": pairs,
-            "clean_pairs": clean_pairs, "sc_strict": better["sc"], "checks": checks, "all_in": all_in,
-            "all_in_range": corrected_range(model, checks, better["sc"], clean_pairs, strict[10]["cases"]) if checks else None}
-
-
-def corrected_range(model, checks, lengths, pairs, cases, seed=11):
-    """Rough 90% range for the corrected answer. Starts from the saved refits and resamples the corrected inputs."""
-    rng, out = np.random.default_rng(seed), []
-    def resample(df):
-        by = dict(tuple(df.groupby("race_id")))
-        return pd.concat([by[r] for r in rng.choice(list(by), len(by))])
-    draw = {"sc": lambda: rng.choice(lengths, len(lengths)), "kept": lambda: decision.fit_kept(resample(pairs)), "restart": lambda: restarts.fit(resample(cases))}
-    base_sc = np.repeat([int(k) for k in model["safety_cars"]["lengths"]], list(model["safety_cars"]["lengths"].values()))
-    for b in model["boots"]:
-        m = {**{k: np.array(b[k]) for k in ("tyre", "restart", "kept")}, "car": b["car"], "sc": rng.choice(base_sc, len(base_sc))}
-        h = decision.headline({**m, **{k: draw[k]() for k in checks}})
-        out.append(h["pit_minus_stay"])
-    return {"low": float(np.quantile(out, 0.05)), "high": float(np.quantile(out, 0.95)), "pit_better": float(np.mean(np.array(out) > 0)), "tries": len(out)}
+    return {"stops": stops, "pairs": pairs, "clean_pairs": pairs[~pairs["just_stopped"]]}
 
 
 def verdict(stay, pit, low, high):
@@ -520,7 +462,7 @@ def safety_section(con, c):
     lasted = np.repeat(df.laps, df.safety_cars)
     to_end = int(df[df.laps >= need].safety_cars.sum())
     red, short = int(df.stopped_by_red_flag.sum()), df[df.laps <= 2]
-    long_, kept = c["sc_strict"] >= need, len(c["sc_strict"])
+    to_finish = c["model"]["safety_cars"]["odds"][need - 1]
     return section(
         "safety-cars", "Safety cars", "How often do they appear, and how long do they stay?",
         [f"There were {total} safety cars, and {with_sc} of {races} races ({pct(with_sc / races)}) had at least one. For Abu Dhabi, the useful ones are those in dry races that did not cover the start. "
@@ -528,8 +470,8 @@ def safety_section(con, c):
          f"The safety car in Abu Dhabi came out on lap {decision.SC_LAP} of {decision.LAST}. If it stayed {need} laps, the race would finish behind it and nobody could pass. In the sample, {to_end} of {n} ({pct(to_end / n)}) "
          f"lasted that long. This is a small sample, so that share could easily be anywhere from {pct(wilson(to_end, n)[0])} to {pct(wilson(to_end, n)[1])}.",
          f"Some never led back to racing. A red flag, which stops the race completely, cut {red} short. Of the {int(short.safety_cars.sum())} that lasted one or two laps, {int(short.racing_resumed.sum()) or 'none'} led back to racing. "
-         f"If I leave out the red flags and count safety cars still out at the finish as long ones, the share that would have lasted to the end becomes {int(long_.sum())} of {kept} ({pct(long_.mean())})."],
-        f"A typical safety car lasts {np.median(lasted):.0f} laps, and roughly one in {round(1 / long_.mean())} would have lasted to the end in Abu Dhabi.",
+         f"One cut short only tells me it would have lasted at least that long, so I work out each lap's chance among the safety cars still out (the Kaplan-Meier method, from medical studies). That puts the chance of the race ending behind it at {pct(to_finish)}."],
+        f"A typical safety car lasts {np.median(lasted):.0f} laps, and roughly one in {round(1 / to_finish)} would have lasted to the end in Abu Dhabi.",
         SAFETY_CARS, table, chart("bar", "Laps behind the safety car", df.laps, {"Racing resumed": df.racing_resumed, "Stopped by a red flag": df.stopped_by_red_flag, "Race ended first": df.race_ended_first},
                                   "Number of safety cars", f"{n} safety cars in dry races, not counting those at the start."))
 
@@ -563,20 +505,18 @@ def restart_section(con, c):
 
 
 def calibration_section(con, c):
-    r, s = c["model"]["restarts"], c["strict"][10]
+    r = c["model"]["restarts"]
     b, cal = r["backtest"], r["calibration"]
-    miss = max(abs(g["predicted"] - g["actual"]) for g in cal)
-    rate, whole, early = s["before"]["log_loss_base"], s["whole"]["log_loss_model"], s["before"]["log_loss_model"]
+    order = sorted(cal, key=lambda g: abs(g["predicted"] - g["actual"]))
+    worst, rest = order[-1], max(abs(g["predicted"] - g["actual"]) for g in order[:-1])
     rows = [[f"{100 * g['predicted']:.1f}", f"{100 * g['actual']:.1f}", g["n"]] for g in cal]
     body = [f"I turned the restart data into a model of three things: the tyre advantage, how fast the two cars were in that race, and the number of laps since the restart. Then I tested it on races it had not seen. "
             "The key check is calibration: when it says 20%, does it happen about 20% of the time?",
-            f"Mostly, yes. Across five groups, prediction and reality differ by at most {points(miss)}. Its error score (log loss, lower is better) is {b['log_loss_model']:.3f}, against {b['log_loss_base']:.3f} for simply using the average pass rate."]
-    if early - whole > 0.005:
-        body.append(f"That score flatters the model. It judges each car on its pace over the whole race, and that includes laps after the restart it is trying to predict. So I repeated the test using only earlier laps, on the {s['pairs']} "
-                    f"pairs with at least 10 of them. The error there rises from {whole:.3f} to {early:.3f}. That still beats the average rate at {rate:.3f}, but about {pct((early - whole) / (rate - whole))} of the improvement came from looking ahead.")
+            f"Roughly. In four of five groups, prediction and reality are within {points(rest)} of each other. In the other it said {pct(worst['predicted'])} and it happened {pct(worst['actual'])} of the time. Its error score (log loss, lower is better) is {b['log_loss_model']:.3f}, against {b['log_loss_base']:.3f} for simply using the average pass rate."]
+    body.append(f"Each car is judged only on the laps it drove before that restart, so the model cannot peek at what it is predicting. That needs at least {restarts.MIN_LAPS} earlier laps from both cars, which leaves {b['pairs']} pairs.")
     return section(
         "calibration", "Testing the restart model", "When the model says 20%, does it happen 20% of the time?", body,
-        "The restart odds are well calibrated and beat a plain average" + (", though by less than the first test suggested." if early - whole > 0.005 else "."),
+        f"The restart odds beat a plain average on unseen races, but they are rough: one group in five is off by {points(worst['predicted'] - worst['actual'])}.",
         table=as_table(["predicted_pct", "actual_pct", "cases"], [[float(a), float(x), n] for a, x, n in rows]),
         chart=chart("line", "Predicted chance (%)", [round(100 * g["predicted"], 1) for g in cal],
                     {"What happened": [100 * g["actual"] for g in cal], "Perfect prediction": [100 * g["predicted"] for g in cal]}, "Actual share (%)",
@@ -634,40 +574,35 @@ def decision_section(con, c):
                     f"Verstappen always picks his better reply. At {by[-1][0]} laps the race ends behind the safety car. The real one lasted {actual[0]}."))
 
 
-CHECKS = {
-    "sc": ("Safety cars: red flags left out, finishes counted",
-           "it treats safety cars cut short by a red flag as if racing had resumed, and skips those still out at the finish, so it expects too many short ones"),
-    "kept": ("Lead: rivals that had just stopped left out",
-             "it includes pairs in which the car behind had just been in the pits, and without them Hamilton's chance of keeping the lead after a stop falls from {old} to {new}"),
-    "restart": ("Pace: only laps before each restart",
-                "it judges car speed partly on laps after the restart, and without them it is harder to hold off a rival on fresh tyres"),
-}
+def mistakes_section(con, c):
+    t = c["model"]["answer"]["table"]
+    now = ("All three fixed: the model on this site", round(100 * t["stay"]["estimate"], 1), round(100 * t["pit"]["estimate"], 1))
+    rows = [[a, s, p, round(p - s, 1)] for a, s, p in (*FIRST_ANSWER, now)]
+    first = FIRST_ANSWER[0]
+    return section(
+        "mistakes", "Three mistakes I fixed", "How did checking my own work change the answer?",
+        [f"The first version of this model gave Hamilton {first[1]:.0f}% if he stayed out and {first[2]:.0f}% if he stopped, which looked like a coin flip. Then I went through it looking for errors and found three.",
+         f"First, it miscounted safety cars. It treated those cut short by a red flag as if racing had resumed, and dropped those still out at the finish. Second, it measured some leads at the wrong moment. If the car behind had just entered the pits, "
+         f"it looked about 12 s back when it was really about 31 s back, so stopping looked safer than it was. Third, the overtaking model peeked. It judged each car's speed partly on laps driven after the restart it was trying to predict.",
+         f"Fixing one at a time moves the answer in different directions. With all three fixed it is {pct(t['stay']['estimate'])} against {pct(t['pit']['estimate'])}. Tests now guard each fix."],
+        "Checking my own work turned a coin flip into a lean towards staying out." if t["stay"]["estimate"] > t["pit"]["estimate"] else "Checking my own work moved the answer.",
+        table=as_table(["version", "stay_out_pct", "stop_pct", "stop_minus_stay"], rows),
+        chart=chart("bar", "Version", [r[0] for r in rows], {"Stay out": [r[1] for r in rows], "Stop for tyres": [r[2] for r in rows]}, "Hamilton finishes ahead (%)", "The middle rows each fix one mistake in the first version."))
 
 
 def changes_section(con, c):
-    what, checks, base = c["model"]["answer"]["what_ifs"], c["checks"], c["base"]
+    what = c["model"]["answer"]["what_ifs"]
     rows = [[w["label"], round(100 * w["stay"], 1), round(100 * w["pit"], 1), round(100 * (w["pit"] - w["stay"]), 1)] for w in what]
     find = lambda text: next(w for w in what if text in w["label"])
-    even, kept, lost = find("equally fast"), find("surely kept"), find("surely lost")
-    body = [f"I changed one input at a time. If the two cars had been equally fast, Hamilton's chance falls to {pct(even['stay'])} if he stays out and {pct(even['pit'])} if he stops. He was faster that day before the safety car, by {abs(c['m']['car']):.2f}% a lap, and staying out "
-            f"depends on it. Stopping depends on the lead: {pct(kept['pit'])} if he was sure to keep it, {pct(lost['pit'])} if he was sure to lose it."]
-    takeaway = "The answer depends most on how long the safety car stays, whether the lead survives a stop, and how much faster Hamilton's car was."
-    if checks:
-        n, h, r = len(checks), c["all_in"], c["all_in_range"]
-        found = [CHECKS[k][1].format(old=pct(base["keep"]), new=pct(v["keep"])) for k, v in checks.items()]
-        order = [""] if n == 1 else ["First, ", "Second, ", "Third, "]
-        body.append(f"Then I looked for mistakes in the main model and found {n}. " + " ".join((o + f).strip()[:1].upper() + (o + f).strip()[1:] + "." for o, f in zip(order, found)))
-        rows += [[CHECKS[k][0], *(round(100 * v, 1) for v in (x["stay"], x["pit"], x["pit"] - x["stay"]))] for k, x in checks.items()]
-        if n > 1:
-            rows.append([f"All {n} corrections together", *(round(100 * v, 1) for v in (h["stay"], h["pit"], h["pit"] - h["stay"]))])
-        lean, name = ("stopping" if h["pit"] > h["stay"] else "staying out"), f"all {n} corrections" if n > 1 else "that correction"
-        body.append(f"With {name}, Hamilton's chance is {pct(h['stay'])} if he stays out and {pct(h['pit'])} if he stops, {points(h['pit'] - h['stay'])} in favour of {lean}. The rough 90% range for stop minus stay runs from "
-                    f"{100 * r['low']:+.0f} to {100 * r['high']:+.0f} points, and stopping is better in {pct(r['pit_better'])} of {r['tries']} resampled versions. The headline figures and the simulator on this site still use the main model.")
-        takeaway = f"With {name}, the answer becomes {verdict(h['stay'], h['pit'], r['low'], r['high'])}: {pct(h['stay'])} against {pct(h['pit'])}."
+    even, kept, lost, three = find("equally fast"), find("surely kept"), find("surely lost"), find("3 laps left")
+    body = [f"I changed one input at a time. If the two cars had been equally fast, Hamilton's chance falls to {pct(even['stay'])} if he stays out and {pct(even['pit'])} if he stops. He was faster that day before the safety car, by {abs(c['model']['car']):.2f}% a lap, and staying out "
+            f"depends on it. Stopping depends on the lead: {pct(kept['pit'])} if he was sure to keep it, {pct(lost['pit'])} if he was sure to lose it.",
+            f"Timing matters just as much. If racing had been sure to resume with 3 laps left, stopping would have been the better call, {pct(three['pit'])} against {pct(three['stay'])}. Nobody in the race knew that number."]
     return section(
-        "what-if", "What would change the answer", "Which inputs matter most, and where could the model be wrong?", body, takeaway,
+        "what-if", "What would change the answer", "Which inputs matter most?", body,
+        "The answer depends most on how long the safety car stays, whether the lead survives a stop, and how much faster Hamilton's car was.",
         table=as_table(["change", "stay_out_pct", "stop_pct", "stop_minus_stay"], rows),
-        chart=chart("bar", "Change", [r[0] for r in rows], {"Stay out": [r[1] for r in rows], "Stop for tyres": [r[2] for r in rows]}, "Hamilton finishes ahead (%)", "Each row changes only the input named. The first row is the main model."))
+        chart=chart("bar", "Change", [r[0] for r in rows], {"Stay out": [r[1] for r in rows], "Stop for tyres": [r[2] for r in rows]}, "Hamilton finishes ahead (%)", "Each row changes only the input named."))
 
 
 def limits_section(con, c):
@@ -679,8 +614,7 @@ def limits_section(con, c):
     near = clean[clean.gap.between(6, 18)]
     dear, cheap = near[near.cost > mid], near[near.cost <= mid]
     years = con.execute("SELECT min(year) FROM races").fetchall()[0][0]
-    todo = ["build the corrections into the main model and refit it"] if c["checks"] else []
-    todo += ["give each circuit its own pit cost", f"add the seasons before {years} to get more late safety cars",
+    todo = ["give each circuit its own pit cost", f"add the seasons before {years} to get more late safety cars",
              "run the model on every other late safety car and see how often its choice would have paid off"]
     return section(
         "limits", "Limits and next steps", "What does this leave out, and what would I do next?",
@@ -694,7 +628,7 @@ def limits_section(con, c):
 
 
 SECTIONS = (data_section, trust_section, seasons_section, pit_section, raw_wear_section, tyre_section, backtest_section, safety_section,
-            restart_section, calibration_section, leader_section, decision_section, changes_section, limits_section)
+            restart_section, calibration_section, leader_section, decision_section, mistakes_section, changes_section, limits_section)
 
 
 def main():
@@ -707,10 +641,7 @@ def main():
     t = model["answer"]["table"]
     words = verdict(t["stay"]["estimate"], t["pit"]["estimate"], t["pit_minus_stay"]["low"], t["pit_minus_stay"]["high"])
     summary = (f"In the last race of 2021, Lewis Hamilton stayed out on old tyres behind a safety car and lost the title on the final lap. I used {races} races from {first} to {last} to test whether he should have stopped. "
-               f"The main model gives him {pct(t['stay']['estimate'])} if he stays out and {pct(t['pit']['estimate'])} if he stops: {words}. The two choices were bets on different safety car lengths.")
-    if c["checks"]:
-        h = c["all_in"]
-        summary += f" Corrections I found while checking my own work shift that to {pct(h['stay'])} and {pct(h['pit'])}."
+               f"The model gives him {pct(t['stay']['estimate'])} if he stays out and {pct(t['pit']['estimate'])} if he stops: {words}. The two choices were bets on different safety car lengths.")
     data = {"title": "Should Hamilton have pitted?", "summary": summary, "updated": dt.date.today().isoformat(), "sections": sections}
     (DATA / "research.json").write_text(json.dumps(data, ensure_ascii=False, indent=1, allow_nan=False))
     return data
