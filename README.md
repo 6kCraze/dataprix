@@ -1,6 +1,10 @@
 # BoxBox: should Hamilton have pitted?
 
-![The opening screen: two cars on the start line at night](docs/hero.jpg)
+[![tests](https://github.com/6kCraze/boxbox/actions/workflows/tests.yml/badge.svg)](https://github.com/6kCraze/boxbox/actions/workflows/tests.yml)
+
+**[Open the live site](https://boxbox-iota.vercel.app)** or **[watch the 42-second video](https://boxbox-iota.vercel.app/boxbox.mp4)** or **[read the research](https://boxbox-iota.vercel.app/research)**
+
+[![Watch the video: Verstappen and Hamilton side by side at Turn 5](docs/video.jpg)](https://boxbox-iota.vercel.app/boxbox.mp4)
 
 Abu Dhabi, December 2021. The last race of the season. Lewis Hamilton and Max Verstappen are level on points, so whoever finishes ahead wins the championship. With five laps left there is a crash, and the safety car comes out. Hamilton, in the lead, keeps his old tyres. Verstappen stops for new ones, passes him on the last lap, and wins the title.
 
@@ -31,6 +35,8 @@ It was really a bet on the safety car. If several laps of racing were left, stop
 ## A tour of the site
 
 ### The last lap, in 3D
+
+![The opening screen: two cars on the start line at night](docs/hero.jpg)
 
 Both cars are placed on the track from the real position data, to about 1 metre, with their real speed, gear, throttle and brakes.
 
