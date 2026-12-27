@@ -1,4 +1,4 @@
-"""Run every model, test it, and write web/data/model.json for the website.
+"""Run every model, test it, and write public/data/model.json for the website.
 
 Run:  python -m boxbox.export        (about a minute or two; uses several cores)
 """
@@ -18,7 +18,7 @@ import pandas as pd
 from . import decision, restarts, tyres
 from .build import DB, DRY
 
-OUT = Path(__file__).resolve().parent.parent / "web" / "data" / "model.json"
+OUT = Path(__file__).resolve().parent.parent / "public" / "data" / "model.json"
 REFITS = 200
 _ev = None
 

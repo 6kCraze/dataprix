@@ -1,4 +1,4 @@
-"""Checks on the last lap. They read web/data/lap58.json, so run boxbox.lap58 first."""
+"""Checks on the last lap. They read public/data/lap58.json, so run boxbox.lap58 first."""
 import json
 
 import numpy as np

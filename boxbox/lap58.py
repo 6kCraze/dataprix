@@ -1,6 +1,6 @@
 """The last lap of Abu Dhabi 2021: where was each car, and who was ahead?
 
-Writes web/data/lap58.json.  Run:  python -m boxbox.lap58
+Writes public/data/lap58.json.  Run:  python -m boxbox.lap58
 
 Method
   1. Draw one closed track line through the position samples of all clean laps.
@@ -20,7 +20,7 @@ import numpy as np
 from scipy.interpolate import CubicSpline
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "web" / "data" / "lap58.json"
+OUT = ROOT / "public" / "data" / "lap58.json"
 DRIVERS = ("VER", "HAM")
 LAP = 58
 SMOOTH_S = 0.5  # chosen on the other clean laps: lowers their error at the timing lines

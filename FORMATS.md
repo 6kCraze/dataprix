@@ -21,12 +21,14 @@ Times are seconds. `race_id` is `YYYY-RR`, e.g. `2021-22`. `driver` is the three
 - `status`: GREEN, SC, VSC or RED. `is_clean`: green, dry, timed, not lap 1, no pit in or out.
 - `start_s` and `end_s` count from the same zero for every driver in a race.
 
-## Files the website reads: `web/data/`
+## Files the website reads: `public/data/`
 | File | Made by | Holds |
 |---|---|---|
 | lap58.json | boxbox/lap58.py | replay, speed traces, gap, checkpoints, corners, position error |
 | model.json | boxbox/export.py | tyre curves, restart odds, simulator grid, headline answer |
 | engineer.json | boxbox/engineer | saved example questions and answers |
+| research.json | boxbox/research.py | the research write-up: sections with text, SQL, results and charts |
+| explore/index.json, explore/<race_id>.json | boxbox/explore.py | the race explorer |
 
 ### lap58.json
 ```
@@ -40,3 +42,26 @@ Times are seconds. `race_id` is `YYYY-RR`, e.g. `2021-22`. `driver` is the three
 - `drivers.*` are sampled every 0.1 s on one shared clock: t=0 is when HAM starts lap 58.
 - `gap` = HAM time minus VER time at the same point. Positive means VER is ahead.
 - Official gaps: start -0.456, sector 1 -0.270, sector 2 0.000, finish +2.256.
+
+### research.json
+```
+{ "title", "summary", "updated",
+  "sections": [{ "id", "title", "question",
+    "body": ["paragraph", ...],                      plain text, no markup
+    "sql": "SELECT ...",                             the exact query that was run (optional)
+    "table": {"columns": [...], "rows": [[...]], "total_rows": n},   first 12 rows at most (optional)
+    "chart": {"type": "bar"|"line"|"scatter"|"histogram", "x": {"label","values"}, "series": [{"name","values","low"?,"high"?}], "y_label", "note"},  (optional)
+    "takeaway": "one sentence" }] }
+```
+### explore/index.json
+```
+{ "races": [{"race_id","year","round","event","circuit","country","date","wet","laps","winner","safety_cars","stops","lead_changes"}],
+  "seasons": [{"year","races","laps","overtakes","safety_cars","median_pit_loss","compound_share":{"SOFT","MEDIUM","HARD"}}] }
+```
+### explore/<race_id>.json   (about 40 kB or less each)
+```
+{ "race_id","event","year","total_laps","neutral":[{"kind","start_lap","end_lap"}],
+  "drivers": [{"driver","name","team","color","grid","finish","status",
+     "position":[per lap, null if missing], "gap":[seconds to leader per lap, 2 dp],
+     "stints":[{"compound","from","to"}], "stops":[{"lap","loss"|null}] }] }      sorted by finish
+```
