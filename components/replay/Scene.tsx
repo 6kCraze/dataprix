@@ -105,7 +105,7 @@ function Race({ lap, clock, path, view, intro, tags }: Props & { path: Path }) {
       shot = now.name;
       if (now.kind === "follow") follow();
       else if (now.kind === "side") side();
-      else { pos.copy(now.at!); look.copy(mid).lerp(at[lead].p, 0.3).setY(0.8); const d = pos.distanceTo(mid); fov = Math.max(9, Math.min(narrow ? 62 : 48, (Math.atan((apart * 0.5 + 4.6) / d) * 360) / Math.PI)); glide = 14; }
+      else { pos.copy(now.at!); look.copy(mid).setY(0.8); const d = pos.distanceTo(mid); fov = Math.max(9, Math.min(narrow ? 62 : 48, (Math.atan((apart * 0.5 + 4.6) / d) * 360) / Math.PI)); glide = 14; }
     }
     const cut = st.jumps !== clock.jumps || st.shot !== shot;
     st.jumps = clock.jumps; st.shot = shot;
@@ -176,8 +176,8 @@ function directorShots(lap: Lap, path: Path) {
     { name: "launch", kind: "follow", until: when(330) },
     { name: "t1", kind: "fixed", until: when(520), at: post(470, 15, 3.4) },
     { name: "run", kind: "side", until: when(1000) },
-    { name: "chase", kind: "follow", until: when(1255) },
-    { name: "t5", kind: "fixed", until: when(1560), at: post(1452, 16, 3.2) },
+    { name: "chase", kind: "follow", until: when(1372) },
+    { name: "t5", kind: "fixed", until: when(1560), at: post(1452, 16, 7.4) },
     { name: "straight", kind: "side", until: when(2380) },
     { name: "t6", kind: "fixed", until: when(2760), at: post(2690, 15, 3.8) },
     { name: "straight2", kind: "follow", until: when(3520) },

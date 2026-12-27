@@ -34,7 +34,7 @@ It was really a bet on the safety car. If several laps of racing were left, stop
 
 Both cars are placed on the track from the real position data, to about 1 metre, with their real speed, gear, throttle and brakes.
 
-![Verstappen and Hamilton side by side into Turn 5](docs/pass.jpg)
+![Verstappen passing Hamilton at Turn 5, moving](docs/pass.gif)
 
 In the full-track view, the colour shows who is ahead and the width shows by how much. Teal is Hamilton, white is level and orange is Verstappen. The famous pass at Turn 5 did not settle it: they were level again before Turn 9.
 
@@ -134,6 +134,8 @@ The first download takes about half an hour, because the free services limit req
 </details>
 
 Live questions need the settings listed in `boxbox/engineer/models.py`. Without them, the site shows saved answers.
+
+To make the short video, with the site running and Chrome and ffmpeg installed: `node scripts/record_video.mjs`.
 
 ## Where things are
 
