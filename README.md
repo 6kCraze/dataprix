@@ -96,7 +96,7 @@ Both are scored only on races they had never seen.
 |---|---|
 | Restart odds | 13% less error (log loss) than the average pass rate. Four of five groups are within 4 points of what really happened, and one is 5 points off. |
 | Tyre wear | About 3% better than a simple average on single stops, which are very noisy. Good for averages, not for one car. |
-| Race engineer | the offline version got 28 of 42 test questions right. The one meant for the live site has not been scored yet. |
+| Race engineer | The offline version got 26 of 42 test questions right, including all 8 that the data cannot answer. The live version has not been scored yet. |
 
 ## What went wrong
 
