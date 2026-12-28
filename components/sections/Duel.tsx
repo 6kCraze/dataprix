@@ -1,4 +1,5 @@
 "use client";
+import { motion } from "motion/react";
 import { useId, useState } from "react";
 import { pct } from "@/components/charts/base";
 import { duel, type Tyre } from "@/lib/model.mjs";
@@ -7,40 +8,48 @@ import { cn } from "@/lib/utils";
 
 const KIND = [["SOFT", "Soft", "bg-tyre-soft"], ["MEDIUM", "Medium", "bg-tyre-medium"], ["HARD", "Hard", "bg-tyre-hard"]] as const;
 
-/** Pick any two tyres and see the odds of a pass after a restart. */
-export function Duel({ model, className }: { model: Model; className?: string }) {
+/** Pick any two tyres and see the odds of a pass after a restart. The car behind closes in as its chance goes up. */
+export function Duel({ model }: { model: Model }) {
   const [ahead, setAhead] = useState<Tyre>({ compound: "HARD", age: 45 }), [behind, setBehind] = useState<Tyre>({ compound: "SOFT", age: 8 }), [laps, setLaps] = useState(1);
   const r = duel(model, ahead, behind, laps);
   return (
-    <figure className={cn("panel p-5 md:p-7", className)}>
-      <h3 className="text-[19px] font-bold">Try any restart</h3><p className="mt-1.5 max-w-[62ch] text-[14.5px] leading-relaxed text-soft">Two equally fast cars, nose to tail, when the safety car goes in. It opens on the real tyres from Abu Dhabi.</p>
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1fr_1.1fr]">
-        <Side title="Car in front" tyre={ahead} set={setAhead} /><Side title="Car behind" tyre={behind} set={setBehind} />
-        <div className="flex flex-col justify-between rounded-xl border border-line bg-raised/60 p-5">
-          <div><Slider label="Laps of racing left" value={laps} min={1} max={5} onChange={setLaps} /></div>
-          <div className="mt-6" aria-live="polite"><div className="text-[52px] leading-none font-extrabold">{pct(r.mid)}</div><p className="mt-2 text-[15px]">chance the car behind gets past</p><p className="mt-1 text-[13.5px] text-dim">Between {pct(r.low)} and {pct(r.high)} fits the evidence.</p></div>
+    <figure className="night asphalt overflow-hidden text-ink" id="duel">
+      <div className="kerb h-3" />
+      <div className="wrap pt-14 md:pt-20">
+        <div className="grid items-end gap-x-12 gap-y-5 lg:grid-cols-[1fr_1fr]"><h3 className="display text-[clamp(3.2rem,8vw,7.25rem)]">Try any restart</h3><p className="max-w-[52ch] text-[18px] leading-[1.5] text-soft">Two equally fast cars, nose to tail, when the safety car goes in. It opens on the real tyres from Abu Dhabi.</p></div>
+        <div className="relative mt-10 h-[clamp(96px,13.6vw,205px)]" aria-hidden>
+          <span className="absolute inset-x-[-50vw] bottom-[13%] h-px bg-white/30" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/cars/ham-side.webp" alt="" className="absolute right-0 bottom-[10%] w-[47%]" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <motion.img src="/cars/ver-side.webp" alt="" className="absolute bottom-0 w-[47%] drop-shadow-[0_6px_8px_rgb(0_0_0/0.6)]" initial={false} animate={{ left: `${r.mid * 66}%` }} transition={{ type: "spring", stiffness: 60, damping: 17 }} />
+        </div>
+        <div className="grid gap-px border-t border-line-strong bg-line-strong md:grid-cols-[1fr_0.9fr_1fr]">
+          <Side title="Car behind" tyre={behind} set={setBehind} />
+          <div className="flex flex-col justify-between gap-8 bg-[#1b1e22] px-1 py-7 md:px-8">
+            <div aria-live="polite"><div className="figure-xl text-[clamp(6rem,11vw,10rem)] text-sc">{pct(r.mid)}</div><p className="mt-4 text-[18px] font-bold">chance the car behind gets past</p><p className="mt-1 text-[16px] text-soft">Between {pct(r.low)} and {pct(r.high)} fits the evidence.</p></div>
+            <Slider label="Laps of racing left" value={laps} min={1} max={5} onChange={setLaps} />
+          </div>
+          <Side title="Car in front" tyre={ahead} set={setAhead} />
         </div>
       </div>
+      <div className="kerb h-3" />
     </figure>
   );
 }
 
 function Side({ title, tyre, set }: { title: string; tyre: Tyre; set: (t: Tyre) => void }) {
+  const worn = tyre.age < 8 ? 0 : tyre.age < 20 ? 1 : 2;
   return (
-    <div className="rounded-xl border border-line bg-raised/60 p-5">
-      <div className="flex items-center justify-between"><p className="font-bold">{title}</p><TyreIcon kind={tyre.compound} /></div>
-      <div className="mt-4 grid grid-cols-3 gap-1.5" role="group" aria-label={`${title}: tyre`}>{KIND.map(([k, n, c]) => <button key={k} onClick={() => set({ ...tyre, compound: k })} aria-pressed={tyre.compound === k} className={cn("flex h-11 items-center justify-center gap-2 rounded-lg border border-line text-sm font-semibold text-soft transition-colors hover:text-ink", tyre.compound === k && "border-ink bg-white/8 text-ink")}><span className={cn("size-2.5 rounded-full", c)} />{n}</button>)}</div>
-      <div className="mt-5"><Slider label="Laps on the tyre" value={tyre.age} min={1} max={45} onChange={(age) => set({ ...tyre, age })} /></div>
+    <div className="bg-[#1b1e22] px-1 py-7 md:px-8">
+      <div className="flex items-center justify-between gap-4"><p className="display text-[2.4rem]">{title}</p>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={`/tyres/${tyre.compound.toLowerCase()}-${worn}.webp`} alt="" className="w-[104px] drop-shadow-[0_12px_12px_rgb(0_0_0/0.6)]" /></div>
+      <div className="mt-6 grid grid-cols-3 gap-1.5" role="group" aria-label={`${title}: tyre`}>{KIND.map(([k, n, c]) => <button key={k} onClick={() => set({ ...tyre, compound: k })} aria-pressed={tyre.compound === k} className={cn("flex h-12 items-center justify-center gap-2 rounded-[3px] border border-line-strong text-[16px] font-bold text-soft transition-colors hover:text-ink", tyre.compound === k && "border-ink bg-ink text-bg hover:text-bg")}><span className={cn("size-3 rounded-full ring-1 ring-black/30", c)} />{n}</button>)}</div>
+      <div className="mt-6"><Slider label="Laps on the tyre" value={tyre.age} min={1} max={45} onChange={(age) => set({ ...tyre, age })} /></div>
     </div>
   );
 }
 
 function Slider({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (v: number) => void }) {
   const id = useId();
-  return <div><div className="flex justify-between text-sm"><label htmlFor={id} className="text-soft">{label}</label><b>{value}</b></div><input id={id} type="range" className="scrub mt-1" min={min} max={max} value={value} onChange={(e) => onChange(Number(e.target.value))} style={{ "--p": `${((value - min) / (max - min)) * 100}%` } as React.CSSProperties} /></div>;
-}
-
-function TyreIcon({ kind }: { kind: string }) {
-  const c = `var(--color-tyre-${kind.toLowerCase()})`;
-  return <svg viewBox="0 0 48 48" className="size-11" aria-hidden><circle cx="24" cy="24" r="22" fill="#15181d" stroke="#2b333f" strokeWidth="2" /><circle cx="24" cy="24" r="16.5" fill="none" stroke={c} strokeWidth="3" strokeDasharray="40 11.8" strokeDashoffset="20" /><circle cx="24" cy="24" r="10.5" fill="#2a313c" stroke="#465163" /><circle cx="24" cy="24" r="3" fill="#0b0e13" />{[0, 72, 144, 216, 288].map((a) => <rect key={a} x="23" y="14.5" width="2" height="7" fill="#5b687c" transform={`rotate(${a} 24 24)`} />)}</svg>;
+  return <div><div className="flex items-end justify-between text-[16px]"><label htmlFor={id} className="font-semibold text-soft">{label}</label><b className="figure-xl text-[2.2rem]">{value}</b></div><input id={id} type="range" className="scrub mt-2" min={min} max={max} value={value} onChange={(e) => onChange(Number(e.target.value))} style={{ "--p": `${((value - min) / (max - min)) * 100}%` } as React.CSSProperties} /></div>;
 }

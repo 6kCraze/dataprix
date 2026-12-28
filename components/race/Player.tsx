@@ -1,84 +1,21 @@
 "use client";
-import { Camera, Clapperboard, Map as MapIcon, MoveHorizontal, Pause, Play, RotateCcw } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
-import dynamic from "next/dynamic";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { AnimatedShinyText } from "@/components/ui/animated-shiny-text";
-import { BorderBeam } from "@/components/ui/border-beam";
-import { ShimmerButton } from "@/components/ui/shimmer-button";
+import { Camera, Clapperboard, Map as MapIcon, MoveHorizontal, Pause, Play, RotateCcw, X } from "lucide-react";
+import { motion } from "motion/react";
+import { useEffect, useMemo, useRef } from "react";
 import { gapAt, LEVEL, sample, timeAt, useClock, type Clock } from "@/lib/replay";
 import type { Code, Lap } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import type { View } from "./Scene";
 import { TrackMap } from "./TrackMap";
 
-const Scene = dynamic(() => import("./Scene"), { ssr: false });
 const NAME: Record<Code, string> = { VER: "Verstappen", HAM: "Hamilton" };
-const VIEWS: { id: View; label: string; icon: typeof Camera }[] = [
+export const VIEWS: { id: View; label: string; icon: typeof Camera }[] = [
   { id: "director", label: "Broadcast", icon: Clapperboard }, { id: "follow", label: "Follow", icon: Camera },
   { id: "side", label: "Side", icon: MoveHorizontal }, { id: "map", label: "Full track", icon: MapIcon },
 ];
 
-export function Replay({ lap, clock }: { lap: Lap | null; clock: Clock | null }) {
-  const [view, setView] = useState<View>("director"), [started, setStarted] = useState(false), [visible, setVisible] = useState(true), [webgl, setWebgl] = useState(true);
-  const box = useRef<HTMLElement>(null), tags = { VER: useRef<HTMLDivElement>(null), HAM: useRef<HTMLDivElement>(null) };
-  useEffect(() => {
-    const io = new IntersectionObserver(([e]) => { setVisible(e.isIntersecting); if (!e.isIntersecting) clock?.pause(); }, { threshold: 0.05 });
-    if (box.current) io.observe(box.current);
-    const c = document.createElement("canvas"); setWebgl(!!(c.getContext("webgl2") || c.getContext("webgl")));
-    return () => io.disconnect();
-  }, [clock]);
-  useEffect(() => { // ?t=26&view=follow opens the replay paused at a moment
-    if (!clock) return;
-    const q = new URLSearchParams(location.search), t = q.get("t"), v = q.get("view") as View | null;
-    if (v && VIEWS.some((x) => x.id === v)) setView(v);
-    if (t) { setStarted(true); clock.seek(Number(t)); }
-  }, [clock]);
-
-  const begin = () => { if (!clock) return; setStarted(true); clock.setRate(1); clock.seek(0); clock.play(); };
-
-  return (
-    <section ref={box} id="replay" className="relative isolate h-[100svh] min-h-[640px] overflow-hidden bg-bg" aria-label="Replay of the last lap">
-      <div className="absolute inset-0 -z-10">
-        {lap && clock && webgl && <Scene lap={lap} clock={clock} view={view} intro={!started} active={visible} tags={tags} />}
-        {lap && clock && !webgl && <TrackMap lap={lap} clock={clock} className="absolute inset-0 m-auto w-4/5" />}
-      </div>
-      <div className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(7_9_13/0.72),transparent_22%,transparent_62%,rgb(7_9_13/0.92))]" />
-
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
-        {(["VER", "HAM"] as Code[]).map((code) => (
-          <div key={code} ref={tags[code]} className="absolute top-0 left-0 flex items-stretch overflow-hidden rounded-md text-[13px] font-bold opacity-0 shadow-lg ring-1 ring-black/50 will-change-transform">
-            <span className={cn("px-1.5 py-0.5 text-[#0a0d12]", code === "VER" ? "bg-ver-hi" : "bg-ham-hi")}>{code}</span>
-            <span className="bg-[#0b0f15]/90 px-1.5 py-0.5 whitespace-nowrap"><span data-speed>0</span> <span className="text-[10px] font-medium text-soft">km/h</span></span>
-          </div>
-        ))}
-      </div>
-
-      <AnimatePresence>
-        {!started && (
-          <motion.div key="intro" exit={{ opacity: 0, y: -24, filter: "blur(8px)" }} transition={{ duration: 0.5 }} className="wrap flex h-full flex-col justify-end pb-14 md:justify-center md:pb-0">
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[68%] bg-[linear-gradient(0deg,#07090d_18%,rgb(7_9_13/0.88)_62%,transparent)] md:hidden" />
-            <div className="pointer-events-none absolute inset-y-0 left-0 -z-10 hidden w-3/5 bg-[linear-gradient(90deg,rgb(7_9_13/0.86),rgb(7_9_13/0.5)_55%,transparent)] md:block" />
-            <h1 className="max-w-[11ch] text-[clamp(2.7rem,6.9vw,6rem)] leading-[0.94] font-extrabold">Should Hamilton have pitted?</h1>
-            <p className="mt-6 max-w-[52ch] text-[17px] leading-relaxed text-soft">
-              Abu Dhabi, December 2021. Two drivers level on points, five laps left, and a safety car. Hamilton kept his old tyres. Verstappen stopped for new ones and took the title on the last lap. I used 137 races to work out whether Hamilton made the wrong call.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <ShimmerButton onClick={begin} disabled={!lap} background="#eef2f7" shimmerColor="#e07b16" shimmerSize="0.1em" borderRadius="10px" className="h-12 px-6 text-[15px] font-bold text-[#0a0d12] dark:text-[#0a0d12]">
-                <Play className="mr-2 size-4 fill-current" /> Watch the last lap
-              </ShimmerButton>
-              <a href="#decision" className="hud flex h-12 items-center px-6 text-[15px] font-semibold transition-colors hover:bg-white/10">Make the call yourself</a>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {started && lap && clock && <Hud lap={lap} clock={clock} view={view} setView={setView} />}
-    </section>
-  );
-}
-
-function Hud({ lap, clock, view, setView }: { lap: Lap; clock: Clock; view: View; setView: (v: View) => void }) {
+/** The full player: every control over the real lap, on top of the same 3D scene. */
+export function Player({ lap, clock, view, setView, close }: { lap: Lap; clock: Clock; view: View; setView: (v: View) => void; close: () => void }) {
   useClock(clock, 12);
   const moments = useMemo(() => [
     { label: "Restart", t: 0 }, { label: "The pass", t: timeAt(lap, "HAM", 1290) }, { label: "Hamilton fights back", t: timeAt(lap, "HAM", 2480) },
@@ -86,17 +23,19 @@ function Hud({ lap, clock, view, setView }: { lap: Lap; clock: Clock; view: View
   ], [lap]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") return close();
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLButtonElement) return;
-      if (scrollY > innerHeight * 0.6) return;
       if (e.key === " ") { e.preventDefault(); clock.toggle(); }
       if (e.key === "ArrowRight") clock.seek(clock.t + 1);
       if (e.key === "ArrowLeft") clock.seek(clock.t - 1);
     };
     addEventListener("keydown", key); return () => removeEventListener("keydown", key);
-  }, [clock]);
+  }, [clock, close]);
   const now = moments.reduce((a, m, i) => (clock.t >= m.t - 0.05 ? i : a), 0);
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.25, duration: 0.5 }} className="absolute inset-0">
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.25, duration: 0.5 }} className="night absolute inset-0 z-20 text-ink" role="dialog" aria-modal="true" aria-label="Replay of the last lap">
+      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgb(5_8_12/0.7),transparent_20%,transparent_60%,rgb(5_8_12/0.88))]" />
+      <button onClick={close} className="hud absolute top-4 right-4 z-10 flex h-11 items-center gap-2 px-4 text-[15px] font-semibold hover:bg-white/10 md:right-8"><X className="size-4" />Back to the story</button>
       <Tower lap={lap} clock={clock} />
       <div className="absolute top-20 right-5 hidden w-[250px] lg:right-8 lg:block"><div className="hud p-3"><TrackMap lap={lap} clock={clock} className="w-full" /></div></div>
       <div className="absolute inset-x-0 bottom-0 pb-4 md:pb-6">
@@ -121,7 +60,6 @@ function Hud({ lap, clock, view, setView }: { lap: Lap; clock: Clock; view: View
                 {VIEWS.map((v) => <button key={v.id} onClick={() => setView(v.id)} aria-pressed={view === v.id} aria-label={v.label} title={v.label} className={cn("flex h-8 items-center gap-1.5 rounded-md px-2 text-[13px] font-medium text-soft transition-colors hover:bg-white/10 hover:text-ink", view === v.id && "bg-white/15 text-ink")}><v.icon className="size-4" /><span className="hidden xl:inline">{v.label}</span></button>)}
               </div>
             </div>
-            {clock.playing && <BorderBeam size={90} duration={7} colorFrom="#e07b16" colorTo="#14a89a" />}
           </div>
         </div>
       </div>
@@ -137,7 +75,7 @@ function Tower({ lap, clock }: { lap: Lap; clock: Clock }) {
   return (
     <div className="absolute top-20 left-5 w-[230px] lg:left-8">
       <div className="hud overflow-hidden">
-        <div className="flex items-baseline justify-between border-b border-white/10 px-3 py-2 text-sm"><span className="font-bold">Lap 58 of 58</span><AnimatedShinyText className="mx-0 text-xs text-soft dark:text-soft">Final lap</AnimatedShinyText></div>
+        <div className="flex items-baseline justify-between border-b border-white/10 px-3 py-2 text-sm"><span className="font-bold">Lap 58 of 58</span><span className="text-xs text-soft">Final lap</span></div>
         {order.map((code, i) => (
           <motion.div layout key={code} transition={{ type: "spring", stiffness: 420, damping: 34 }} className="flex items-center gap-2.5 px-3 py-2.5">
             <span className="w-3 text-lg font-extrabold">{level ? "=" : i + 1}</span>

@@ -2,7 +2,6 @@
 import { CornerDownLeft, Database, KeyRound, LoaderCircle, ShieldCheck, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useId, useRef, useState } from "react";
-import { ShineBorder } from "@/components/ui/shine-border";
 import { openDatabase, run } from "@/lib/database";
 import { ask, connect, Problem, PROVIDERS, type Link, type Prompts } from "@/lib/engineer.mjs";
 import { cn } from "@/lib/utils";
@@ -29,29 +28,28 @@ export function Engineer({ examples, score }: { examples: Reply[]; score: { righ
   };
 
   return (
-    <section id="engineer" className="wrap pt-28">
-      <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr]">
+    <section id="engineer" className="night bg-bg py-24 text-ink md:py-32">
+      <div className="wrap grid gap-x-16 gap-y-12 lg:grid-cols-[0.85fr_1.15fr]">
         <div>
-          <h2 className="text-[clamp(2.1rem,4.6vw,3.6rem)] leading-[1.02] font-extrabold">Ask the race engineer</h2>
-          <p className="mt-5 text-[17px] leading-relaxed text-soft">Type a question in plain English. It becomes a database query, the query runs on the race data, and the answer comes back with the query shown, so you can check it.</p>
-          <p className="mt-5 text-[15px] leading-relaxed text-soft">It can only read, only from this database, and it says so when the data can&rsquo;t answer. I wrote {score.asked} test questions with known answers. The version behind the saved answers got {score.right} of them right.</p>
-          <div className="mt-7"><p className="text-sm font-bold">Saved questions</p><div className="mt-3 flex flex-col items-start gap-2">{examples.map((x) => <button key={x.question} onClick={() => { setNow(x); setNote(""); }} className={cn("rounded-lg border border-line px-3.5 py-2.5 text-left text-[14.5px] leading-snug text-soft transition-colors hover:border-line-strong hover:text-ink", now.question === x.question && "border-ink/60 bg-white/6 text-ink")}>{x.question}</button>)}</div></div>
+          <h2 className="display text-[clamp(3.4rem,8vw,7.25rem)]">Ask the race engineer</h2>
+          <p className="mt-7 max-w-[52ch] text-[18px] leading-[1.5] text-soft">Type a question in plain English. It becomes a database query, the query runs on the race data, and the answer comes back with the query shown, so you can check it.</p>
+          <p className="mt-4 max-w-[52ch] text-[18px] leading-[1.5] text-soft">It can only read, only from this database, and it says so when the data can&rsquo;t answer. I wrote {score.asked} test questions with known answers. The version behind the saved answers got {score.right} of them right.</p>
+          <div className="mt-7"><p className="text-[17px] font-extrabold">Saved questions</p><div className="mt-3 border-t border-line-strong">{examples.map((x) => <button key={x.question} onClick={() => { setNow(x); setNote(""); }} className={cn("block w-full border-b border-line px-0 py-3 text-left text-[17px] leading-snug text-soft transition-[padding,color,background-color] duration-300 hover:bg-tint hover:pl-3 hover:text-ink", now.question === x.question && "bg-sc pl-3 font-bold text-[#0d1117] hover:bg-sc hover:text-[#0d1117]")}>{x.question}</button>)}</div></div>
         </div>
-        <div className="panel relative self-start overflow-hidden">
-          <ShineBorder shineColor={["#14a89a", "#eef2f7", "#e07b16"]} duration={12} />
-          <form onSubmit={submit} className="flex items-center gap-2 border-b border-line p-3"><input ref={field} value={text} onChange={(e) => setText(e.target.value)} maxLength={300} aria-label="Your question" placeholder="Which circuit has the slowest pit stops?" className="h-12 min-w-0 flex-1 rounded-lg bg-transparent px-3 text-[16px] outline-none placeholder:text-dim" />
-            <button disabled={!!step || text.trim().length < 3} className="flex h-12 items-center gap-2 rounded-lg bg-ink px-5 text-[15px] font-bold text-[#0a0d12] transition-opacity disabled:opacity-40">{step ? <LoaderCircle className="size-4 animate-spin" /> : <CornerDownLeft className="size-4" />}Ask</button></form>
-          <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line px-6 py-2 text-[14px]">
+        <div className="panel relative min-w-0 self-start overflow-hidden lg:sticky lg:top-24">
+          <form onSubmit={submit} className="flex items-stretch border-b border-line"><input ref={field} value={text} onChange={(e) => setText(e.target.value)} maxLength={300} aria-label="Your question" placeholder="Which circuit has the slowest pit stops?" className="h-[72px] min-w-0 flex-1 bg-transparent px-5 text-[19px] font-semibold outline-none placeholder:font-normal placeholder:text-dim focus-visible:shadow-[inset_0_-3px_0_var(--color-sc)]" />
+            <button disabled={!!step || text.trim().length < 3} className="flex items-center gap-2.5 bg-sc px-7 text-[18px] font-extrabold text-[#0d1117] transition-colors hover:bg-[#ffe662] disabled:bg-raised disabled:text-dim">{step ? <LoaderCircle className="size-4 animate-spin" /> : <CornerDownLeft className="size-4" />}Ask</button></form>
+          <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line px-5 py-2 text-[15.5px]">
             <span className="flex items-center gap-2 text-soft"><span className={cn("size-2 rounded-full", link ? "bg-ham-hi" : "bg-dim")} />{link ? <>Live answers on, with {PROVIDERS[link.provider].name}</> : "Live answers are off"}</span>
-            <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex h-8 items-center gap-2 rounded-md px-2 font-semibold hover:bg-white/8"><KeyRound className="size-4" />{link ? "Change" : "Use your own AI key"}</button>
+            <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex h-8 items-center gap-2 rounded-[3px] px-2 font-semibold hover:bg-tint"><KeyRound className="size-4" />{link ? "Change" : "Use your own AI key"}</button>
           </div>
           <AnimatePresence initial={false}>{open && <motion.div key="keys" initial={{ height: 0 }} animate={{ height: "auto" }} exit={{ height: 0 }} transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }} className="overflow-hidden border-b border-line"><Keys link={link} keep={keep} done={() => { setNote(""); field.current?.focus(); }} close={() => setOpen(false)} /></motion.div>}</AnimatePresence>
-          {(note || step) && <p role="status" className={cn("border-b border-line px-6 py-3 text-[14.5px]", note ? "bg-sc/10" : "text-soft")}>{note || `${step}...`}</p>}
+          {(note || step) && <p role="status" className={cn("border-b border-line px-5 py-3 text-[16px]", note ? "bg-sc font-semibold text-[#0d1117]" : "text-soft")}>{note || `${step}...`}</p>}
           <AnimatePresence mode="wait"><motion.div key={now.question + now.answer} initial={{ opacity: 0, y: 8 }} animate={{ opacity: step ? 0.4 : 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} className="p-6" aria-live="polite">
-            <p className="text-[15px] text-soft">{now.question}</p><p className="mt-2 text-[23px] leading-snug font-bold">{now.answer}</p>
-            {now.live && now.sql && <p className="mt-2 text-[14px] text-soft">Written live, so it can be wrong. Check that the query asks what you meant.</p>}
-            {now.sql && <div className="mt-6 overflow-hidden rounded-xl border border-line bg-[#080b10]"><p className="flex items-center gap-2 border-b border-line px-4 py-2 text-[13px] text-soft"><Database className="size-3.5" />The query it wrote</p><pre className="max-h-72 overflow-auto p-4 font-code text-[12.5px] leading-relaxed"><Sql text={now.sql} /></pre></div>}
-            {!!now.rows?.length && <div className="mt-4 overflow-x-auto rounded-xl border border-line"><table className="w-full text-left text-[13.5px]"><thead><tr>{now.columns?.map((c, i) => <th key={i} className="border-b border-line px-4 py-2 font-semibold text-soft">{c.replaceAll("_", " ")}</th>)}</tr></thead><tbody>{now.rows.slice(0, 6).map((r, i) => <tr key={i}>{r.map((v, j) => <td key={j} className="border-b border-line/50 px-4 py-2 last:border-b-0">{typeof v === "number" ? (/year|season/i.test(now.columns?.[j] ?? "") ? v : Number(v.toFixed(3)).toLocaleString("en-US")) : String(v ?? "")}</td>)}</tr>)}</tbody></table>{now.rows.length > 6 && <p className="border-t border-line px-4 py-2 text-[13px] text-dim">First 6 of {now.rows.length} rows.</p>}</div>}
+            <p className="text-[17px] text-soft">{now.question}</p><p className="mt-2.5 text-[clamp(1.6rem,2.4vw,2.1rem)] leading-[1.15] font-extrabold">{now.answer}</p>
+            {now.live && now.sql && <p className="mt-2 text-[16px] text-soft">Written live, so it can be wrong. Check that the query asks what you meant.</p>}
+            {now.sql && <div className="mt-6 overflow-hidden rounded-[3px] border border-line bg-bg"><p className="flex items-center gap-2 border-b border-line px-4 py-2 text-[15px] font-semibold text-soft"><Database className="size-3.5" />The query it wrote</p><pre className="max-h-72 overflow-auto p-4 font-code text-[13px] leading-relaxed"><Sql text={now.sql} /></pre></div>}
+            {!!now.rows?.length && <div className="mt-4 overflow-x-auto rounded-[3px] border border-line"><table className="w-full text-left text-[15.5px]"><thead><tr>{now.columns?.map((c, i) => <th key={i} className="border-b border-line px-4 py-2 font-semibold text-soft">{c.replaceAll("_", " ")}</th>)}</tr></thead><tbody>{now.rows.slice(0, 6).map((r, i) => <tr key={i}>{r.map((v, j) => <td key={j} className="border-b border-line/50 px-4 py-2 last:border-b-0">{typeof v === "number" ? (/year|season/i.test(now.columns?.[j] ?? "") ? v : Number(v.toFixed(3)).toLocaleString("en-US")) : String(v ?? "")}</td>)}</tr>)}</tbody></table>{now.rows.length > 6 && <p className="border-t border-line px-4 py-2 text-[13px] text-dim">First 6 of {now.rows.length} rows.</p>}</div>}
           </motion.div></AnimatePresence>
         </div>
       </div>
@@ -67,19 +65,19 @@ function Keys({ link, keep, done, close }: { link: Connected | null; keep: (l: C
   };
   return (
     <div className="bg-raised/50 p-6">
-      <div className="flex items-start justify-between gap-4"><p className="text-[16px] font-bold">{link ? "Live answers are on" : "Get live answers with your own AI key"}</p><button onClick={close} aria-label="Close" className="-mt-1 -mr-2 grid size-8 place-items-center rounded-md text-soft hover:bg-white/8 hover:text-ink"><X className="size-4" /></button></div>
+      <div className="flex items-start justify-between gap-4"><p className="text-[16px] font-bold">{link ? "Live answers are on" : "Get live answers with your own AI key"}</p><button onClick={close} aria-label="Close" className="-mt-1 -mr-2 grid size-8 place-items-center rounded-[3px] text-soft hover:bg-tint hover:text-ink"><X className="size-4" /></button></div>
       {link ? (
         <div className="mt-4 flex flex-wrap items-end gap-3">
-          <label className="min-w-0 flex-1 text-[13.5px] text-soft">Model<select value={link.model} onChange={(e) => keep({ ...link, model: e.target.value })} className="mt-1.5 block h-11 w-full min-w-44 rounded-lg border border-line-strong bg-[#0b0f15] px-3 text-[15px] text-ink">{link.models.map((m) => <option key={m}>{m}</option>)}</select></label>
-          <button onClick={() => keep(null)} className="h-11 rounded-lg border border-line-strong px-4 text-[14.5px] font-semibold hover:bg-white/8">Remove key</button>
+          <label className="min-w-0 flex-1 text-[13.5px] text-soft">Model<select value={link.model} onChange={(e) => keep({ ...link, model: e.target.value })} className="mt-1.5 block h-11 w-full min-w-44 rounded-[3px] border border-line-strong bg-bg px-3 text-[15px] text-ink">{link.models.map((m) => <option key={m}>{m}</option>)}</select></label>
+          <button onClick={() => keep(null)} className="h-11 rounded-[3px] border border-line-strong px-4 text-[14.5px] font-semibold hover:bg-tint">Remove key</button>
         </div>
       ) : (
         <form onSubmit={go}>
-          <div className="mt-4 grid grid-cols-2 gap-1.5 sm:grid-cols-4" role="group" aria-label="Who your key is from">{Object.entries(PROVIDERS).map(([k, v]) => <button type="button" key={k} onClick={() => { setProvider(k); setProblem(""); }} aria-pressed={provider === k} className={cn("h-11 rounded-lg border border-line px-2 text-[14px] font-semibold text-soft transition-colors hover:text-ink", provider === k && "border-ink bg-white/8 text-ink")}>{v.name}</button>)}</div>
+          <div className="mt-4 grid grid-cols-2 gap-1.5 sm:grid-cols-4" role="group" aria-label="Who your key is from">{Object.entries(PROVIDERS).map(([k, v]) => <button type="button" key={k} onClick={() => { setProvider(k); setProblem(""); }} aria-pressed={provider === k} className={cn("h-11 rounded-[3px] border border-line px-2 text-[14px] font-semibold text-soft transition-colors hover:text-ink", provider === k && "border-ink bg-tint text-ink")}>{v.name}</button>)}</div>
           <label htmlFor={id} className="mt-4 block text-[13.5px] text-soft">Your {p.name} key</label>
-          <div className="mt-1.5 flex gap-2"><input id={id} type="password" value={key} onChange={(e) => setKey(e.target.value)} autoComplete="off" spellCheck={false} data-1p-ignore data-lpignore="true" className="h-11 min-w-0 flex-1 rounded-lg border border-line-strong bg-[#0b0f15] px-3 text-[15px] outline-none focus:border-ink" />
-            <button disabled={busy || !key.trim()} className="flex h-11 items-center gap-2 rounded-lg bg-ink px-4 text-[14.5px] font-bold text-[#0a0d12] disabled:opacity-40">{busy && <LoaderCircle className="size-4 animate-spin" />}Connect</button></div>
-          {problem && <p role="alert" className="mt-2.5 text-[14px] text-[#ff9b9e]">{problem}</p>}
+          <div className="mt-1.5 flex gap-2"><input id={id} type="password" value={key} onChange={(e) => setKey(e.target.value)} autoComplete="off" spellCheck={false} data-1p-ignore data-lpignore="true" className="h-11 min-w-0 flex-1 rounded-[3px] border border-line-strong bg-bg px-3 text-[15px] outline-none focus:border-ink" />
+            <button disabled={busy || !key.trim()} className="flex h-11 items-center gap-2 rounded-[3px] bg-ink px-4 text-[14.5px] font-bold text-bg disabled:opacity-40">{busy && <LoaderCircle className="size-4 animate-spin" />}Connect</button></div>
+          {problem && <p role="alert" className="mt-2.5 text-[14px] text-tyre-soft">{problem}</p>}
           <p className="mt-2.5 text-[13.5px] text-soft"><a href={p.keys} target="_blank" rel="noreferrer" className="underline underline-offset-4 hover:text-ink">Get a key from {p.name}</a></p>
         </form>
       )}

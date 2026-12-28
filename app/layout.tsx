@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { Archivo, JetBrains_Mono } from "next/font/google";
+import { JetBrains_Mono, Sofia_Sans, Sofia_Sans_Extra_Condensed } from "next/font/google";
 import { Footer } from "@/components/Footer";
 import { Nav } from "@/components/Nav";
 import "./globals.css";
 
-const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo", display: "swap" });
-const code = JetBrains_Mono({ subsets: ["latin"], variable: "--font-code", display: "swap" });
+const sofia = Sofia_Sans({ subsets: ["latin"], variable: "--font-sofia", display: "swap" });
+const condensed = Sofia_Sans_Extra_Condensed({ subsets: ["latin"], weight: ["800", "900"], variable: "--font-sofia-xc", display: "swap" });
+const code = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jet", display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL ?? "dataprix.vercel.app"}`),
@@ -16,5 +17,5 @@ export const metadata: Metadata = {
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return <html lang="en" className={`dark ${archivo.variable} ${code.variable}`}><body><Nav />{children}<Footer /></body></html>;
+  return <html lang="en" className={`${sofia.variable} ${condensed.variable} ${code.variable}`}><body><Nav />{children}<Footer /></body></html>;
 }

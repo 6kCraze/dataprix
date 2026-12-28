@@ -3,9 +3,9 @@ import { useState } from "react";
 import { AXIS, GRID, Key, line, scale, Tip, useWidth } from "@/components/charts/base";
 
 export interface Spec { type: "bar" | "line" | "scatter" | "histogram"; x: { label: string; values: (string | number)[] }; series: { name: string; values: (number | null)[]; low?: (number | null)[]; high?: (number | null)[] }[]; y_label: string; note?: string }
-const INK = ["#4f8fd0", "#e07b16", "#14a89a"];
+const INK = ["var(--color-alt)", "var(--color-ver)", "var(--color-ham)"];
 const TYRE: Record<string, string> = { Soft: "var(--color-tyre-soft)", Medium: "var(--color-tyre-medium)", Hard: "var(--color-tyre-hard)" };
-const NAMED: Record<string, string> = { "Stay out": "var(--color-ham)", "Stop for tyres": "#c3cede", "Perfect prediction": "#93a0b3", "What happened": "var(--color-ver)" };
+const NAMED: Record<string, string> = { "Stay out": "var(--color-ham)", "Stop for tyres": "var(--color-pit)", "Perfect prediction": "var(--color-line-strong)", "What happened": "var(--color-ver)" };
 const colour = (name: string, i: number) => TYRE[name] ?? NAMED[name] ?? INK[i % INK.length];
 const show = (v: number | null | undefined) => (v === null || v === undefined ? "none" : Math.abs(v) >= 1000 ? Math.round(v).toLocaleString("en-US") : String(Number(v.toFixed(Math.abs(v) < 10 ? 2 : 1))));
 
@@ -29,7 +29,7 @@ export function SpecChart({ spec, title }: { spec: Spec; title: string }) {
       <div ref={ref} className="relative" style={{ minHeight: lie ? spec.x.values.length * (spec.series.length * (spec.series.length > 2 ? 11 : 15) + 34) + 42 : bars ? 300 : 320 }} onPointerLeave={() => setHot(null)}>
         {w > 0 && (lie ? <Lying /> : bars ? <Standing /> : <Plot />)}
       </div>
-      {spec.note && <p className="mt-3 text-[13px] leading-relaxed text-dim">{spec.note}</p>}
+      {spec.note && <p className="mt-3 text-[15px] leading-[1.5] text-soft">{spec.note}</p>}
     </div>
   );
 
@@ -39,20 +39,20 @@ export function SpecChart({ spec, title }: { spec: Spec; title: string }) {
       <svg width={w} height={H} role="img" aria-label={title}>
         {ticks(lo, hi, w < 520 ? 3 : 5).map((t) => <g key={t}><line x1={x(t)} x2={x(t)} y1={18} y2={H - 24} stroke={GRID} /><text {...AXIS} x={x(t)} y={H - 8} textAnchor={t === 0 && lo === 0 ? "start" : "middle"}>{show(t)}</text></g>)}
         {spec.x.values.map((label, i) => <g key={i} onPointerEnter={() => setHot(i)}>
-          <rect x={0} y={i * row} width={w} height={row} fill="#fff" fillOpacity={hot === i ? 0.025 : 0} />
-          <text x={0} y={i * row + 14} fontSize={13.5} fontWeight={i === 0 && /best estimate/i.test(String(label)) ? 700 : 500} fill="#cdd6e2">{label}</text>
+          <rect x={0} y={i * row} width={w} height={row} fill="var(--color-ink)" fillOpacity={hot === i ? 0.05 : 0} />
+          <text x={0} y={i * row + 14} fontSize={15.5} fontWeight={i === 0 && /best estimate/i.test(String(label)) ? 700 : 500} fill="var(--color-ink)">{label}</text>
           {spec.series.map((s, j) => { const v = s.values[i]; if (v === null) return null; const y = i * row + 21 + j * (bh + 2), a = Math.min(x(0), x(v)), len = Math.max(1.5, Math.abs(x(v) - x(0))), l = s.low?.[i], h = s.high?.[i]; return <g key={s.name}>
-            <path d={bar(a, y, len, bh, v >= 0)} fill={colour(s.name, j)} />{l != null && h != null && <line x1={x(l)} x2={x(h)} y1={y + bh / 2} y2={y + bh / 2} stroke="#eef2f7" strokeWidth={1.5} strokeOpacity={0.75} />}
-            <text x={Math.max(x(v), h != null ? x(h) : 0) + 7} y={y + bh / 2 + 4} fontSize={12} fontWeight={600} fill="#eef2f7">{show(Number(v.toFixed(v < 10 ? 1 : 0)))}</text></g>; })}</g>)}
-      </svg>{hot !== null && tip(hot, w * 0.6, hot * row + 26)}<p className="text-center text-xs text-soft">{spec.y_label}</p></>);
+            <path d={bar(a, y, len, bh, v >= 0)} fill={colour(s.name, j)} />{l != null && h != null && <line x1={x(l)} x2={x(h)} y1={y + bh / 2} y2={y + bh / 2} stroke="var(--color-ink)" strokeWidth={1.5} strokeOpacity={0.75} />}
+            <text x={Math.max(x(v), h != null ? x(h) : 0) + 7} y={y + bh / 2 + 4} fontSize={14} fontWeight={600} fill="var(--color-ink)">{show(Number(v.toFixed(v < 10 ? 1 : 0)))}</text></g>; })}</g>)}
+      </svg>{hot !== null && tip(hot, w * 0.6, hot * row + 26)}<p className="text-center text-[14.5px] font-semibold text-soft">{spec.y_label}</p></>);
   }
   function Standing() {
     const H = 300, n = spec.x.values.length, L = 48, band = (w - L - 8) / n, bw = Math.min(24, (band * 0.72) / spec.series.length), y = scale(lo, hi, H - 46, 12);
     return (<>
       <svg width={w} height={H} role="img" aria-label={title}>
         {ticks(lo, hi).map((t) => <g key={t}><line x1={L} x2={w} y1={y(t)} y2={y(t)} stroke={GRID} /><text {...AXIS} x={L - 8} y={y(t) + 4} textAnchor="end">{Math.abs(t) >= 10000 ? `${t / 1000}K` : show(t)}</text></g>)}
-        {spec.x.values.map((label, i) => { const c = L + band * (i + 0.5), full = spec.series.length * (bw + 2) - 2; return <g key={i} onPointerEnter={() => setHot(i)}><rect x={L + band * i} y={0} width={band} height={H - 20} fill="#fff" fillOpacity={hot === i ? 0.03 : 0} />
-          {spec.series.map((s, j) => { const v = s.values[i]; if (v === null || v === 0) return null; const bx = c - full / 2 + j * (bw + 2), top = Math.min(y(v), y(0)); return <g key={s.name}><path d={col(bx, top, bw, Math.max(1.5, Math.abs(y(v) - y(0))))} fill={colour(s.name, j)} />{s.low?.[i] != null && s.high?.[i] != null && <line x1={bx + bw / 2} x2={bx + bw / 2} y1={y(s.low[i]!)} y2={y(s.high[i]!)} stroke="#eef2f7" strokeOpacity={0.75} strokeWidth={1.5} />}</g>; })}
+        {spec.x.values.map((label, i) => { const c = L + band * (i + 0.5), full = spec.series.length * (bw + 2) - 2; return <g key={i} onPointerEnter={() => setHot(i)}><rect x={L + band * i} y={0} width={band} height={H - 20} fill="var(--color-ink)" fillOpacity={hot === i ? 0.03 : 0} />
+          {spec.series.map((s, j) => { const v = s.values[i]; if (v === null || v === 0) return null; const bx = c - full / 2 + j * (bw + 2), top = Math.min(y(v), y(0)); return <g key={s.name}><path d={col(bx, top, bw, Math.max(1.5, Math.abs(y(v) - y(0))))} fill={colour(s.name, j)} />{s.low?.[i] != null && s.high?.[i] != null && <line x1={bx + bw / 2} x2={bx + bw / 2} y1={y(s.low[i]!)} y2={y(s.high[i]!)} stroke="var(--color-ink)" strokeOpacity={0.75} strokeWidth={1.5} />}</g>; })}
           <text {...AXIS} x={c} y={H - 27} textAnchor="middle">{label}</text></g>; })}
         <text {...AXIS} x={(L + w) / 2} y={H - 6} textAnchor="middle">{spec.x.label}</text>
       </svg>{hot !== null && tip(hot, L + band * (hot + 0.5), 60)}</>);
@@ -65,12 +65,12 @@ export function SpecChart({ spec, title }: { spec: Spec; title: string }) {
         {ticks(lo, hi).map((t) => <g key={t}><line x1={L} x2={w - 8} y1={y(t)} y2={y(t)} stroke={GRID} /><text {...AXIS} x={L - 8} y={y(t) + 4} textAnchor="end">{show(t)}</text></g>)}
         {ticks(x0, x1, w < 520 ? 4 : 7).map((t) => <text key={t} {...AXIS} x={x(t)} y={H - 30} textAnchor="middle">{show(t)}</text>)}
         <text {...AXIS} x={(L + w) / 2} y={H - 8} textAnchor="middle">{spec.x.label}</text>
-        {spec.type === "scatter" && <line x1={x(x0)} y1={y(x0)} x2={x(x1)} y2={y(x1)} stroke="#93a0b3" strokeDasharray="6 4" strokeWidth={1.5} />}
+        {spec.type === "scatter" && <line x1={x(x0)} y1={y(x0)} x2={x(x1)} y2={y(x1)} stroke="var(--color-line-strong)" strokeDasharray="6 4" strokeWidth={1.5} />}
         {spec.series.map((s, j) => { const c = colour(s.name, j), ok = xs.map((v, i) => [v, s.values[i], i] as const).filter((p) => p[1] !== null); return <g key={s.name}>
           {s.low && s.high && <path d={line(ok.map(([v, , i]) => [x(v), y(s.high![i] ?? 0)])) + "L" + line(ok.map(([v, , i]) => [x(v), y(s.low![i] ?? 0)] as [number, number]).reverse()).slice(1) + "Z"} fill={c} fillOpacity={0.11} />}
           {spec.type !== "scatter" && <path d={line(ok.map(([v, q]) => [x(v), y(q!)]))} fill="none" stroke={c} strokeWidth={s.name === "Perfect prediction" ? 1.5 : 2} strokeDasharray={s.name === "Perfect prediction" ? "6 4" : undefined} strokeLinejoin="round" />}
-          {dots && s.name !== "Perfect prediction" && ok.map(([v, q, i]) => <circle key={i} cx={x(v)} cy={y(q!)} r={hot === i ? 6.5 : spec.type === "scatter" ? 4 : 5} fill={c} stroke="#0e1218" strokeWidth={2} />)}</g>; })}
-        {hot !== null && <line x1={x(xs[hot])} x2={x(xs[hot])} y1={8} y2={H - 46} stroke="#eef2f7" strokeOpacity={0.4} />}
+          {dots && s.name !== "Perfect prediction" && ok.map(([v, q, i]) => <circle key={i} cx={x(v)} cy={y(q!)} r={hot === i ? 6.5 : spec.type === "scatter" ? 4 : 5} fill={c} stroke="var(--color-panel)" strokeWidth={2} />)}</g>; })}
+        {hot !== null && <line x1={x(xs[hot])} x2={x(xs[hot])} y1={8} y2={H - 46} stroke="var(--color-ink)" strokeOpacity={0.4} />}
       </svg>{hot !== null && tip(hot, x(xs[hot]), 80)}<p className="sr-only">{spec.y_label}</p></>);
   }
 }

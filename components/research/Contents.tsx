@@ -9,6 +9,6 @@ export function Contents({ items }: { items: { id: string; title: string }[] }) 
     f(); addEventListener("scroll", f, { passive: true }); return () => removeEventListener("scroll", f);
   }, [items]);
   return (
-    <nav aria-label="Contents" className="sticky top-24 hidden max-h-[calc(100vh-8rem)] self-start overflow-y-auto lg:block"><ol className="relative border-l border-line">{items.map((i) => <li key={i.id}><a href={`#${i.id}`} aria-current={now === i.id ? "location" : undefined} className={cn("-ml-px block border-l-2 border-transparent py-1.5 pl-4 text-[14px] leading-snug text-soft transition-colors hover:text-ink", now === i.id && "border-ver font-semibold text-ink")}>{i.title}</a></li>)}</ol></nav>
+    <nav aria-label="Contents" className="sticky top-24 hidden max-h-[calc(100vh-8rem)] self-start overflow-y-auto lg:block"><ol className="relative">{items.map((i) => <li key={i.id}><a href={`#${i.id}`} aria-current={now === i.id ? "location" : undefined} className={cn("block rounded-[3px] px-3 py-1.5 text-[16px] leading-snug text-soft transition-colors hover:text-ink", now === i.id && "bg-sc font-bold text-[#0d1117] hover:text-[#0d1117]")}>{i.title}</a></li>)}</ol></nav>
   );
 }

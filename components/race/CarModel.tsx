@@ -8,12 +8,12 @@ import * as THREE from "three";
  * To swap a car, replace public/models/<code>.glb and update its line here.
  */
 const CARS = {
-  VER: { url: "/models/ver.glb", front: 1.6, rear: -2.05, radius: 0.37, inner: 0.62, paint: false },
-HAM: { url: "/models/ham.glb", front: 1.59, rear: -2.05, radius: 0.335, inner: 0.58, paint: true },
+  VER: { url: "/models/ver.glb", front: 1.6, rear: -2.05, radius: 0.37, inner: 0.62, paint: false, band: "#c8202a" },
+  HAM: { url: "/models/ham.glb", front: 1.59, rear: -2.05, radius: 0.335, inner: 0.58, paint: true, band: "#d9dde2" },
 } as const;
 const LENGTH = 5.6;
 
-export interface CarParts { root: THREE.Group; wheels: { spin: THREE.Group; front: boolean; radius: number }[]; brake: THREE.Mesh }
+export interface CarParts { root: THREE.Group; body: THREE.Group; wheels: { spin: THREE.Group; blur: THREE.Mesh; front: boolean; radius: number }[]; discs: THREE.MeshBasicMaterial; brake: THREE.Mesh }
 
 /** Cut the wheels out of whatever meshes the model has, so they can turn. */
 function build(scene: THREE.Object3D, spec: (typeof CARS)[keyof typeof CARS]): CarParts {
@@ -22,10 +22,19 @@ function build(scene: THREE.Object3D, spec: (typeof CARS)[keyof typeof CARS]): C
   const box = new THREE.Box3().setFromObject(source), size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3());
   const k = LENGTH / size.z;
   const fit = new THREE.Matrix4().makeScale(k, k, k).multiply(new THREE.Matrix4().makeTranslation(-mid.x, -box.min.y, -mid.z));
-  const root = new THREE.Group();
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body); // the body leans on its own, the wheels stay down
   const hubs = [spec.front, spec.rear].flatMap((z) => [1, -1].map((side) => ({ z, side, spin: new THREE.Group(), front: z === spec.front })));
-  hubs.forEach((h) => { h.spin.position.set(0, spec.radius * 0.95, h.z); root.add(h.spin); });
+  hubs.forEach((h) => root.add(h.spin));
 
+  // find each tyre: its outer face is the widest part of the car near the hub, and gives the true centre and size
+  const seen = hubs.map(() => ({ x: 0, pts: [] as [number, number, number][] })), v3 = new THREE.Vector3();
+  source.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return; const a = o.geometry.getAttribute("position"), m = fit.clone().multiply(o.matrixWorld);
+    for (let i = 0; i < a.count; i++) { v3.fromBufferAttribute(a, i).applyMatrix4(m); hubs.forEach((h, n) => { if (v3.x * h.side > spec.inner && v3.y < 0.8 && Math.abs(v3.z - h.z) < 0.42) { seen[n].x = Math.max(seen[n].x, v3.x * h.side); seen[n].pts.push([v3.x * h.side, v3.y, v3.z]); } }); }
+  });
+  const tyre = seen.map((s) => { const q = s.pts.filter((p) => p[0] > s.x - 0.13), y = q.map((p) => p[1]), z = q.map((p) => p[2]), lo = (v: number[]) => v.reduce((a, b) => Math.min(a, b), 9), hi = (v: number[]) => v.reduce((a, b) => Math.max(a, b), -9); return { x: s.x, y: (lo(y) + hi(y)) / 2, z: (lo(z) + hi(z)) / 2, r: Math.max(hi(y) - lo(y), hi(z) - lo(z)) / 2 }; });
+  hubs.forEach((h, i) => h.spin.position.set(0, tyre[i].y, tyre[i].z));
+  if (process.env.NODE_ENV !== "production") console.info("tyres", JSON.stringify(tyre.map((q) => Object.values(q).map((n) => +n.toFixed(3)))));
   source.traverse((o) => {
     if (!(o instanceof THREE.Mesh)) return;
     const g = (o.geometry as THREE.BufferGeometry).clone();
@@ -39,14 +48,14 @@ function build(scene: THREE.Object3D, spec: (typeof CARS)[keyof typeof CARS]): C
     g.deleteAttribute("tangent"); g.deleteAttribute("color");
     g.applyMatrix4(fit.clone().multiply(o.matrixWorld));
     const p = g.getAttribute("position"), index = g.index ? Array.from(g.index.array) : Array.from({ length: p.count }, (_, i) => i);
-    const body: number[] = [], cut: number[][] = hubs.map(() => []);
+    const rest: number[] = [], cut: number[][] = hubs.map(() => []);
     for (let i = 0; i < index.length; i += 3) {
       const tri = [index[i], index[i + 1], index[i + 2]];
-      const inWheel = hubs.findIndex((h) => tri.every((v) => {
-        const dy = p.getY(v) - spec.radius * 0.95, dz = p.getZ(v) - h.z;
-        return p.getX(v) * h.side > spec.inner && dy * dy + dz * dz < (spec.radius * 1.06) ** 2;
+      const inWheel = hubs.findIndex((h, n) => tri.every((v) => {
+        const dy = p.getY(v) - tyre[n].y, dz = p.getZ(v) - tyre[n].z;
+        return p.getX(v) * h.side > spec.inner && dy * dy + dz * dz < (tyre[n].r + 0.012) ** 2;
       }));
-      (inWheel < 0 ? body : cut[inWheel]).push(...tri);
+      (inWheel < 0 ? rest : cut[inWheel]).push(...tri);
     }
     const material = spec.paint ? paint(o.material as THREE.Material) : polish(o.material as THREE.MeshStandardMaterial);
     const add = (tris: number[], parent: THREE.Object3D, shift?: THREE.Vector3) => {
@@ -55,13 +64,30 @@ function build(scene: THREE.Object3D, spec: (typeof CARS)[keyof typeof CARS]): C
       if (shift) part.translate(-shift.x, -shift.y, -shift.z);
       const mesh = new THREE.Mesh(part, material); mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh);
     };
-    add(body, root);
+    add(rest, body);
     hubs.forEach((h, i) => add(cut[i], h.spin, h.spin.position));
   });
   const brake = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.07, 0.03), new THREE.MeshStandardMaterial({ color: "#300", emissive: "#ff1e1e", emissiveIntensity: 0 }));
   brake.position.set(0, 0.4, -LENGTH / 2 + 0.1);
-  root.add(brake);
-  return { root, wheels: hubs.map((h) => ({ spin: h.spin, front: h.front, radius: spec.radius })), brake };
+  body.add(brake);
+  // at speed the lettering on a tyre smears into a ring, and hard braking makes the discs glow through the wheels
+  const discs = new THREE.MeshBasicMaterial({ color: "#000", transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+  const smear = blurTexture(spec.band);
+  const wheels = hubs.map((h, i) => {
+    const turn = h.side > 0 ? Math.PI / 2 : -Math.PI / 2;
+    const blur = new THREE.Mesh(new THREE.RingGeometry(tyre[i].r * 0.5, tyre[i].r * 0.97, 48), new THREE.MeshStandardMaterial({ map: smear, transparent: true, opacity: 0, roughness: 0.75, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4 }));
+    blur.position.set(h.side * (tyre[i].x + 0.004), tyre[i].y, tyre[i].z); blur.rotation.y = turn; root.add(blur);
+    const disc = new THREE.Mesh(new THREE.RingGeometry(0.07, 0.165, 40), discs); disc.position.set(h.side * (tyre[i].x - 0.09), tyre[i].y, tyre[i].z); disc.rotation.y = turn; root.add(disc);
+    return { spin: h.spin, blur, front: h.front, radius: tyre[i].r };
+  });
+  return { root, body, wheels, discs, brake };
+}
+
+/** A tyre wall smeared by rotation: dark rubber with one soft coloured ring. */
+function blurTexture(band: string) {
+  const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d")!, s = g.createRadialGradient(128, 128, 60, 128, 128, 128);
+  s.addColorStop(0, "rgba(18,19,21,0)"); s.addColorStop(0.12, "#17181b"); s.addColorStop(0.5, "#191a1d"); s.addColorStop(0.62, band); s.addColorStop(0.74, band); s.addColorStop(0.84, "#191a1d"); s.addColorStop(1, "#101113");
+  g.fillStyle = s; g.fillRect(0, 0, 256, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
 function polish(m: THREE.MeshStandardMaterial) {
