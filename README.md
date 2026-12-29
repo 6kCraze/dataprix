@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/6kCraze/dataprix/actions/workflows/tests.yml/badge.svg)](https://github.com/6kCraze/dataprix/actions/workflows/tests.yml)
 
-**[Open the live site](https://dataprix.vercel.app)** or **[watch the 42-second video](https://dataprix.vercel.app/dataprix.mp4)** or **[read the research](https://dataprix.vercel.app/research)**
+**[Open the live site](https://dataprix.vercel.app)** or **[watch the 51-second video](https://dataprix.vercel.app/dataprix.mp4)** or **[read the research](https://dataprix.vercel.app/research)**
 
 [![Watch the video: Verstappen and Hamilton side by side at Turn 5](docs/video.jpg)](https://dataprix.vercel.app/dataprix.mp4)
 
@@ -23,7 +23,7 @@ I refitted everything 200 times on resampled races, and staying out came out bet
 
 It was really a bet on the safety car. If several laps of racing were left, stopping was right. If one or none were left, staying out was right. One was left.
 
-![Both choices with their odds, and 100 simulated endings](docs/decision.jpg)
+![The answer: each choice drives as far as Hamilton's chance of finishing ahead](docs/answer.jpg)
 
 ## New to Formula 1? Three things to know
 
@@ -33,23 +33,43 @@ It was really a bet on the safety car. If several laps of racing were left, stop
 
 ## A tour of the site
 
-### The last lap, in 3D
+### A race you scroll through
 
-![The opening screen: two cars on the start line at night](docs/hero.jpg)
+![The opening screen: both cars at sunset, with the headline standing on the track behind them](docs/hero.jpg)
 
-Both cars are placed on the track from the real position data, to about 1 metre, with their real speed, gear, throttle and brakes.
+The race began at sunset and ended under floodlights, and so does the page. Scrolling carries you through the crash, the two tyre choices and the whole last lap, in one 3D scene.
 
 ![Verstappen passing Hamilton at Turn 5, moving](docs/pass.gif)
+
+Both cars are placed on the track from the real position data, to about 1 metre, with their real speed and braking. The grandstands, the pit building and the hotel over the track are built in code.
+
+![Crossing the line at night, with the timing bar underneath](docs/night.jpg)
+
+### The full player
+
+Watch the lap from four cameras, at up to four times the speed, with live speed, gear, throttle and brakes.
+
+![The player at Turn 5, with both cars' live data](docs/player.jpg)
 
 In the full-track view, the colour shows who is ahead and the width shows by how much. Teal is Hamilton, white is level and orange is Verstappen. The famous pass at Turn 5 did not settle it: they were level again before Turn 9.
 
 ![The whole lap coloured by who was ahead](docs/full-track.jpg)
 
+### Make the call yourself
+
+Bring Hamilton in or leave him out, see the odds, then play the ending 100 times.
+
+![Pit or stay out, with the odds of each](docs/decision.jpg)
+
 ### The evidence
 
 How fast tyres fade, who gets past at a restart, and who keeps their place after stopping.
 
-![Charts of tyre wear and overtaking at restarts](docs/evidence.jpg)
+![Tyre wear, with the three tyres worn to the age you point at](docs/evidence.jpg)
+
+You can also set up any restart and see the odds of a pass.
+
+![Two cars nose to tail, with tyre and lap controls](docs/restart.jpg)
 
 ### The research
 
@@ -147,7 +167,7 @@ To make the short video, with the site running and Chrome and ffmpeg installed: 
 | Folder | What's in it |
 |---|---|
 | `dataprix/` | The Python: data, models, research and the race engineer |
-| `app/`, `components/`, `lib/` | The website: Next.js, three.js and hand-drawn SVG charts |
+| `app/`, `components/`, `lib/` | The website: Next.js, three.js and hand-drawn SVG charts. The 3D race is in `components/race/`, and its story is one list in `chapters.ts` |
 | `notebooks/` | The research as a notebook |
 | `tests/` | Checks on the data, the models, the SQL guard and the numbers on the site |
 | `data/dataprix.duckdb` | The finished database |
@@ -155,7 +175,7 @@ To make the short video, with the site running and Chrome and ffmpeg installed: 
 ## Credits
 
 **Data:** [FastF1](https://docs.fastf1.dev/), [OpenF1](https://openf1.org/) and [Jolpica](https://github.com/jolpica/jolpica-f1).
-**Car models:** "[Red Bull Racing](https://sketchfab.com/3d-models/c2703044775148ba8f1b5bbfbfcd7938)" by Jan Esch, and "[F1 2021 McLaren MCL35M](https://sketchfab.com/3d-models/967ecec37468412083c40c62b3d7234d)" by Excalibur (repainted as Hamilton's car, logos removed), both [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+**Car models:** "[Red Bull Racing](https://sketchfab.com/3d-models/c2703044775148ba8f1b5bbfbfcd7938)" by Jan Esch, and "[F1 2021 McLaren MCL35M](https://sketchfab.com/3d-models/967ecec37468412083c40c62b3d7234d)" by Excalibur (repainted as Hamilton's car, logos removed), both [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The car pictures on the site are renders of the same models.
 **Interface parts:** [Magic UI](https://magicui.design/) (MIT). **Idea:** [DylanTombs/data-science-projects](https://github.com/DylanTombs/data-science-projects).
 
 An independent student project. Not affiliated with Formula 1, any team or any driver.

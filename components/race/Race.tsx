@@ -68,7 +68,7 @@ export function Race({ lap, clock }: { lap: Lap | null; clock: Clock | null }) {
       <div className="sticky top-0 isolate h-[100svh] min-h-[560px] overflow-hidden">
         {/* the first frame, shown until the 3D scene is ready and kept if it can't run */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <picture><source media="(max-aspect-ratio: 1/1)" srcSet="/hero-tall.jpg" /><img src="/hero.jpg" alt="" fetchPriority="high" className={cn("absolute inset-0 -z-20 size-full object-cover transition-opacity duration-700", ready && "opacity-0")} /></picture>
+        <picture><source media="(max-aspect-ratio: 68/100)" srcSet="/hero-tall.jpg" /><source media="(max-aspect-ratio: 1/1)" srcSet="/hero-mid.jpg" /><img src="/hero.jpg" alt="" fetchPriority="high" className={cn("absolute inset-0 -z-20 size-full object-cover transition-opacity duration-700", ready && "opacity-0")} /></picture>
         <div className="absolute inset-0 -z-10">{lap && clock && webgl && <Scene lap={lap} clock={clock} view={view} story={story} active={visible} tags={tags} still={still} onReady={onReady} />}{lap && clock && !webgl && open && <div className="absolute inset-0 bg-bg"><TrackMap lap={lap} clock={clock} className="absolute inset-0 m-auto w-4/5 max-w-4xl" /></div>}</div>
 
         <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>

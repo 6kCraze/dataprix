@@ -1,5 +1,5 @@
 "use client";
-import { PerformanceMonitor, Text } from "@react-three/drei";
+import { Text } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Bloom, EffectComposer, ToneMapping, Vignette } from "@react-three/postprocessing";
 import { ToneMappingMode } from "postprocessing";
@@ -28,7 +28,7 @@ export default function Scene({ active, ...race }: Props & { active: boolean }) 
   return (
     <Canvas shadows dpr={[Math.min(1, sharp), sharp]} frameloop={active ? "always" : "never"} gl={{ antialias: false, powerPreference: "high-performance" }} camera={{ fov: 34, near: 0.12, far: 6000, position: [20, 4, 20] }} aria-hidden>
       <fog attach="fog" args={["#0a0f19", 200, 2600]} />
-      <PerformanceMonitor bounds={() => [42, 200]} onDecline={() => setSharp((s) => Math.max(0.75, s - 0.35))} />
+      <Governor sharp={sharp} set={setSharp} />
       <Sky />
       <Circuit lap={lap} path={path} pools={!map} />
       {map && <GapBand lap={lap} clock={race.clock} path={path} />}
@@ -42,6 +42,18 @@ export default function Scene({ active, ...race }: Props & { active: boolean }) 
   );
 }
 
+/** Lowers the resolution when frames take too long. It resizes just before a frame is drawn, so the picture never blinks. */
+function Governor({ sharp, set }: { sharp: number; set: (v: number) => void }) {
+  const seen = useRef({ n: 0, sum: 0, rest: 0 });
+  useFrame((s, dt) => {
+    const c = seen.current; if (dt > 0.25) return; if (c.rest > 0) { c.rest -= dt; return; } // ignore pauses, and the first moments while everything loads
+    c.n++; c.sum += dt; if (c.n < 50) return; const slow = c.sum / c.n > 1 / 42; c.n = c.sum = 0;
+    if (slow && sharp > 0.75) { const next = Math.max(0.75, Math.min(sharp, s.viewport.dpr) - 0.3); c.rest = 1.5; s.setDpr(next); set(next); }
+  }, -1);
+  useEffect(() => { seen.current.rest = 2; }, []);
+  return null;
+}
+
 type Spot = ReturnType<typeof along>;
 interface Shot { pos: THREE.Vector3; look: THREE.Vector3; fov: number; name?: string; glide?: number }
 const ease = (x: number) => { const k = Math.max(0, Math.min(1, x)); return k * k * (3 - 2 * k); }, clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
@@ -52,7 +64,7 @@ function Race({ lap, clock, path, view, story, tags, still, onReady }: Props & {
   const cars: Record<Code, CarParts> = { VER: useCar("VER"), HAM: useCar("HAM") };
   const sun = useRef<THREE.DirectionalLight>(null), key = useRef<THREE.SpotLight>(null), rim = useRef<THREE.SpotLight>(null), fill = useRef<THREE.HemisphereLight>(null), title = useRef<THREE.Group>(null);
   const sparks = useRef<SparkFeed>({ emit: [], dt: 0 });
-  const L = lap.meta.track_length_m, { camera, size, scene } = useThree(), cam = camera as THREE.PerspectiveCamera, narrow = size.width < size.height;
+  const L = lap.meta.track_length_m, { camera, size, scene } = useThree(), cam = camera as THREE.PerspectiveCamera, narrow = size.width < size.height, stacked = size.width < size.height * 0.68; // phones stack the headline, tablets have room for two lines
   const state = useRef({ look: new THREE.Vector3(), jumps: -1, shot: "", s: { VER: 0, HAM: 0 }, spin: { VER: 0, HAM: 0 }, heat: { VER: 0, HAM: 0 }, pitch: { VER: 0, HAM: 0 }, roll: { VER: 0, HAM: 0 }, age: 0, roll0: 0, t: 0, was: false, frames: 0 });
   const shots = useMemo(() => directorShots(lap, path), [lap, path]);
   useEffect(() => { state.current.jumps = -1; }, [view]);
@@ -114,6 +126,9 @@ function Race({ lap, clock, path, view, story, tags, still, onReady }: Props & {
     if (on) {
       const now = storyShot(here.id, k * 0.5, at, lead, back, apart, st.age, narrow, still), then = storyShot(next.id, (k - 1) * 0.5, at, lead, back, apart, st.age, narrow, still), mix = ease((k - 0.18) / 0.64);
       shot = { pos: now.pos.lerp(then.pos, mix), look: now.look.lerp(then.look, mix), fov: now.fov + (then.fov - now.fov) * mix }; name = "story"; glide = 60;
+      for (const code of CODES) { // fly over a car that is in the way, never through it
+        const c = at[code], x = shot.pos.x - c.p.x, z = shot.pos.z - c.p.z, reach = Math.hypot((x * c.d.x + z * c.d.z) / 4.6, (x * c.n.x + z * c.n.z) / 2.3); shot.pos.y = Math.max(shot.pos.y, ease((1.5 - reach) / 0.7) * 3.2);
+      }
       if (!still) { const rough = Math.min(1, sample(lap.drivers[back], "speed", t) / 320) * joined * 0.012; shot.pos.y += Math.sin(st.age * 37) * rough; shot.look.x += Math.sin(st.age * 23) * rough * 2; shot.look.y += Math.cos(st.age * 29) * rough * 2; }
     } else {
       shot = playerShot(view, at, lead, back, apart, mid, lap, path, t, narrow, shots, L); name = shot.name ?? view; glide = shot.glide ?? 6;
@@ -146,7 +161,7 @@ function Race({ lap, clock, path, view, story, tags, still, onReady }: Props & {
     }
   });
 
-  const lines = narrow ? ["SHOULD", "HAMILTON", "HAVE", "PITTED?"] : ["SHOULD HAMILTON", "HAVE PITTED?"];
+  const lines = stacked ? ["SHOULD", "HAMILTON", "HAVE", "PITTED?"] : ["SHOULD HAMILTON", "HAVE PITTED?"];
   return (
     <>
       <hemisphereLight ref={fill} args={["#b4cbf5", "#141a26", 1.5]} />
@@ -154,7 +169,7 @@ function Race({ lap, clock, path, view, story, tags, still, onReady }: Props & {
       <spotLight ref={key} intensity={900} distance={60} angle={0.9} penumbra={1} color="#fff1e0" /><spotLight ref={rim} intensity={900} distance={60} angle={0.9} penumbra={1} color="#d6e6ff" />
       <primitive object={cars.VER.root} /><primitive object={cars.HAM.root} />
       <Sparks feed={sparks} />
-      <group ref={title}>{lines.map((x, i) => <Text key={x} font="/fonts/sofia-xc-900.ttf" fontSize={narrow ? 0.27 : 0.163} anchorX="center" anchorY="bottom" position={[0, (lines.length - 1 - i) * (narrow ? 0.208 : 0.126), 0]} letterSpacing={-0.012} characters="SHOULDAMITNVEP? " material-toneMapped={false} material-fog={false} color="#fff6ea">{x}</Text>)}</group>
+      <group ref={title}>{lines.map((x, i) => <Text key={x} font="/fonts/sofia-xc-900.ttf" fontSize={stacked ? 0.27 : 0.163} anchorX="center" anchorY="bottom" position={[0, (lines.length - 1 - i) * (stacked ? 0.208 : 0.126), 0]} letterSpacing={-0.012} characters="SHOULDAMITNVEP? " material-toneMapped={false} material-fog={false} color="#fff6ea">{x}</Text>)}</group>
     </>
   );
 }
@@ -167,11 +182,11 @@ function storyShot(id: string, u: number, at: Record<Code, Spot>, lead: Code, ba
     case "stay": return narrow ? { pos: off(H, -3.9 + u * 1.6, -3.4, 0.62), look: off(H, -1.7, 0, -0.35), fov: 54 } : { pos: off(H, -4.0 + u * 1.8, -3.3 - drift * 0.1, 0.66), look: off(H, 0.1, 0.1, -0.12), fov: 38 };
     case "stop": return narrow ? { pos: off(V, 4.1 + u * 1.6, 3.4, 0.6), look: off(V, 1.4, 0, -0.4), fov: 56 } : { pos: off(V, 4.3 + u * 1.8, 3.5 + drift * 0.1, 0.62), look: off(V, 1.25, -0.4, -0.1), fov: 40 };
     case "restart": return { pos: off(B, -7.6 - u * 2, narrow ? 1.4 : 2.2, 1.35 + u * 0.8), look: off(B, 12, narrow ? -1.2 : 0.9, narrow ? 0.2 : 0.55), fov: narrow ? 64 : 52 };
-    case "pass": { const m = V.p.clone().lerp(H.p, 0.5), a = { ...V, p: m }; return { pos: off(a, 8.6 + gap * 0.3 - u * 3, 1.6 + drift * 0.5, 1.05 + Math.abs(u)), look: off(a, -3, narrow ? 0 : 2.6, narrow ? -0.6 : 0.25), fov: narrow ? 62 : 46 }; }
+    case "pass": { const m = V.p.clone().lerp(H.p, 0.5), a = { ...V, p: m }; return { pos: off(a, 9.4 + gap * 0.5 - u * 2, 1.6 + drift * 0.5, 1.05 + Math.abs(u)), look: off(a, -3, narrow ? 0 : 2.6, narrow ? -0.6 : 0.25), fov: narrow ? 62 : 46 }; }
     case "fight": return { pos: off(H, -4.6 - u * 2, narrow ? 2.2 : 3.6, 1.0 + drift * 0.1), look: off(H, 9, narrow ? 1 : 2.9, narrow ? 0.1 : 0.45), fov: narrow ? 64 : 50 };
     case "level": { const a = { ...V, p: V.p.clone().lerp(H.p, 0.5) }, h = 12 + gap * 0.95; return { pos: off(a, -5 - u * 5, narrow ? 0 : -4.2, h + drift), look: off(a, 1.5, narrow ? 0 : -4.2, narrow ? -4 : 0), fov: narrow ? 56 : 46 }; }
-    case "away": return { pos: off(F, 7.6, -4.4 - u * 2, 0.9), look: off(F, -10 - gap * 0.3, narrow ? 1.8 : 3.4, 1.0), fov: narrow ? 60 : 44 };
-    default: return { pos: off(F, -9.2 + u * 3, narrow ? 0 : -1.4, 1.7 + (u + 0.5) * 1.1), look: off(F, 26, narrow ? 0 : -5.2, narrow ? 2 : 4.2), fov: narrow ? 70 : 60 };
+    case "away": return { pos: off(F, 7.6, -4.4 - u * 2, 0.9), look: off(F, -10 - gap * 0.3, narrow ? 4.2 + gap * 0.14 : 3.4, narrow ? 0.4 : 1.0), fov: narrow ? 60 : 44 };
+    default: return { pos: off(F, -9.2 + u * 3, narrow ? 0 : -1.4, 1.7 + (u + 0.5) * 1.1), look: off(F, 26, narrow ? 0 : -5.2, narrow ? 0.2 : 4.2), fov: narrow ? 70 : 60 };
   }
 }
 
