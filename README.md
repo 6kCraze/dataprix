@@ -175,7 +175,7 @@ To make the short video, with the site running and Chrome and ffmpeg installed: 
 ## Credits
 
 **Data:** [FastF1](https://docs.fastf1.dev/), [OpenF1](https://openf1.org/) and [Jolpica](https://github.com/jolpica/jolpica-f1).
-**Car models:** "[Red Bull Racing](https://sketchfab.com/3d-models/c2703044775148ba8f1b5bbfbfcd7938)" by Jan Esch, and "[F1 2021 McLaren MCL35M](https://sketchfab.com/3d-models/967ecec37468412083c40c62b3d7234d)" by Excalibur (repainted as Hamilton's car, logos removed), both [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The car pictures on the site are renders of the same models.
+**Car models:** "[Red Bull Racing](https://sketchfab.com/3d-models/c2703044775148ba8f1b5bbfbfcd7938)" by Jan Esch, and "[F1 2021 McLaren MCL35M](https://sketchfab.com/3d-models/967ecec37468412083c40c62b3d7234d)" by Excalibur (repainted in Hamilton's colours), both [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The car pictures on the site are renders of the same models.
 **Interface parts:** [Magic UI](https://magicui.design/) (MIT). **Idea:** [DylanTombs/data-science-projects](https://github.com/DylanTombs/data-science-projects).
 
 An independent student project. Not affiliated with Formula 1, any team or any driver.

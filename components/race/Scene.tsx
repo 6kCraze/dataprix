@@ -26,7 +26,7 @@ export default function Scene({ active, ...race }: Props & { active: boolean }) 
   const { lap, view, story } = race;
   const path = useMemo(() => buildPath(lap), [lap]), map = view === "map" && !story.on, [sharp, setSharp] = useState(1.7); // slower computers get fewer pixels, not fewer cars
   return (
-    <Canvas shadows dpr={[Math.min(1, sharp), sharp]} frameloop={active ? "always" : "never"} gl={{ antialias: false, powerPreference: "high-performance" }} camera={{ fov: 34, near: 0.12, far: 6000, position: [20, 4, 20] }} aria-hidden>
+    <Canvas shadows="percentage" dpr={[Math.min(1, sharp), sharp]} frameloop={active ? "always" : "never"} gl={{ antialias: false, powerPreference: "high-performance" }} camera={{ fov: 34, near: 0.12, far: 6000, position: [20, 4, 20] }} aria-hidden>
       <fog attach="fog" args={["#0a0f19", 200, 2600]} />
       <Governor sharp={sharp} set={setSharp} />
       <Sky />
