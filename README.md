@@ -2,9 +2,9 @@
 
 [![tests](https://github.com/6kCraze/dataprix/actions/workflows/tests.yml/badge.svg)](https://github.com/6kCraze/dataprix/actions/workflows/tests.yml)
 
-**[Open the live site](https://dataprix.vercel.app)** or **[watch the 51-second video](https://dataprix.vercel.app/dataprix.mp4)** or **[read the research](https://dataprix.vercel.app/research)**
+**[Open the live site](https://dataprix.vercel.app)** or **[watch the 35-second video](https://dataprix.vercel.app/dataprix.mp4)** or **[read the research](https://dataprix.vercel.app/research)**
 
-[![Watch the video: Verstappen and Hamilton side by side at Turn 5](docs/video.jpg)](https://dataprix.vercel.app/dataprix.mp4)
+[![Watch the video, narrated by me: should he have pitted?](docs/video.jpg)](https://dataprix.vercel.app/dataprix.mp4)
 
 Abu Dhabi, December 2021. The last race of the season. Lewis Hamilton and Max Verstappen are level on points, so whoever finishes ahead wins the championship. With five laps left there is a crash, and the safety car comes out. Hamilton, in the lead, keeps his old tyres. Verstappen stops for new ones, passes him on the last lap, and wins the title.
 
@@ -160,7 +160,7 @@ The first download takes about half an hour, because the free services limit req
 
 The site shows saved answers to everyone. For live ones, a visitor adds their own AI key (OpenAI, Google Gemini, Anthropic or OpenRouter). The key stays in their browser tab and goes straight to that provider, and the query runs on a copy of the database inside their browser, so there is no server to run or pay for.
 
-To make the short video, with the site running and Chrome and ffmpeg installed: `node scripts/record_video.mjs`.
+To film a short tour of the site, with the site running and Chrome and ffmpeg installed: `node scripts/record_video.mjs`.
 
 ## Where things are
 

@@ -2,7 +2,7 @@
 // Time in the page is driven by hand, one frame at a time, so motion is smooth however slow the capture is.
 //
 //   npm run build && npm start            in one terminal
-//   node scripts/record_video.mjs         in another; writes out/dataprix.mp4 (needs Chrome and ffmpeg)
+//   node scripts/record_video.mjs         in another; writes out/dataprix.mp4, a tour of the site (needs Chrome and ffmpeg)
 //   node scripts/record_video.mjs race    films one scene; `join` puts the filmed scenes together
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
